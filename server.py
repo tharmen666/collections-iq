@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from collectiq import arrangements, assistant, copilot, data, engine, exports, guardrails, handovers, ingest, model, policy as compliance, training
+from collectiq import arrangements, assistant, copilot, data, engine, exports, guardrails, handovers, ingest, model, policy as compliance, tradecredit, training, underwriting
 from collectiq.audit import AuditChain
 from collectiq.auth import COOKIE_NAME, AuthManager
 from collectiq.connectors import sap
@@ -52,6 +52,15 @@ class Platform:
         self.storage = Storage(db_path=db_path, lock=self.lock)
         self.audit = AuditChain(storage=self.storage, lock=self.lock)
         self.webhooks = WebhookDispatcher(storage=self.storage, lock=self.lock)
+        self.underwriting = underwriting.UnderwritingManager(storage=self.storage, lock=self.lock)
+        self.tradecredit = tradecredit.TradeCreditManager(storage=self.storage, lock=self.lock)
+        self.dialer_state = self.storage.get_state("retail_dialer_state") or {
+            "mode": "PROGRESSIVE",
+            "updated_by": "system",
+            "updated_at_utc": None,
+        }
+        self.trace_log = self.storage.get_state("retail_trace_log") or {}
+        self.daily_signoffs = self.storage.get_state("desk_daily_signoffs") or []
         self.llm = get_provider()
 
         env_secret = os.environ.get("COLLECTIQ_AUTH_SECRET", "").strip()
@@ -101,6 +110,7 @@ class Platform:
                     acc.update(muts[acc["account_id"]])
 
             self._recompute_scores()
+            self._recompute_trade_decisions()
             self.routed: set[str] = {
                 r["account_id"]
                 for r in self.audit.latest(100_000, event_type="SPECIALIST_ROUTE")
@@ -137,6 +147,31 @@ class Platform:
             "calibration": model.calibration(self._test_scores, self._test_labels),
             "coefficients": self.model.coefficients(),
         }
+
+    def _recompute_trade_decisions(self) -> None:
+        with self.lock:
+            tc_accounts = self.tradecredit.list_accounts()
+            uw_cases = self.underwriting.list_cases()["cases"]
+            uw_by_acc = {c["account_id"]: c for c in uw_cases}
+            self.trade_by_id = {a["account_id"]: a for a in tc_accounts}
+            self.trade_decisions = {
+                a["account_id"]: tradecredit.decide_trade_account(
+                    a,
+                    self.model.predict(a),
+                    self.model.explain(a),
+                    uw_by_acc.get(a["account_id"]),
+                )
+                for a in tc_accounts
+            }
+
+    def _lookup_account(self, acc_id: str) -> tuple[dict | None, dict | None]:
+        a = self.by_id.get(acc_id)
+        if a is not None:
+            return a, self.decisions.get(acc_id)
+        ta = self.trade_by_id.get(acc_id)
+        if ta is not None:
+            return ta, self.trade_decisions.get(acc_id)
+        return None, None
 
     def close(self) -> None:
         self.storage.close()
@@ -210,6 +245,7 @@ class Platform:
                     self.accounts.append(acc)
             self.storage.set_state("synced_external_accounts", self.synced_external)
             self._recompute_scores()
+            self._recompute_trade_decisions()
             now = datetime.now()
             self.as_of = now
             self.sim = engine.simulate(self.accounts, self.scores, self.explanations, now, self.policy)
@@ -275,6 +311,7 @@ class Platform:
         with self.lock:
             self.accounts = parsed["accounts"]
             self._recompute_scores()
+            self._recompute_trade_decisions()
             now = datetime.now()
             self.as_of = now
             self.sim = engine.simulate(self.accounts, self.scores, self.explanations, now, self.policy)
@@ -325,6 +362,7 @@ class Platform:
         with self.lock:
             self.accounts = data.generate_accounts(self._n_portfolio, seed=2, drift=0.5, id_offset=50000)
             self._recompute_scores()
+            self._recompute_trade_decisions()
             now = datetime.now()
             self.as_of = now
             self.sim = engine.simulate(self.accounts, self.scores, self.explanations, now, self.policy)
@@ -392,13 +430,42 @@ def summary(pf: Platform) -> dict:
         stops = Counter(d["hard_stop"]["reason"] for d in ds if d["hard_stop"])
         warn = Counter(c["rule"] for d in ds for c in d["checks"] if c["status"] in ("warn", "fail"))
         sim = pf.sim
+        uw_sum = pf.underwriting.list_cases()["summary"]
+        tc_ov = pf.tradecredit.build_overview(uw_sum, pf.daily_signoffs)
+        tc_k = tc_ov["kpis"]
+        retail_balance = round(sum(d["balance"] for d in ds), 2)
+        retail_arrears = round(sum(d["arrears"] for d in ds), 2)
         return {
             "as_of": pf.as_of.isoformat(timespec="minutes"),
-            "kpis": {"accounts": len(ds), "balance": round(sum(d["balance"] for d in ds), 2),
-                     "arrears": round(sum(d["arrears"] for d in ds), 2),
+            "kpis": {"accounts": len(ds), "balance": retail_balance,
+                     "arrears": retail_arrears,
                      "expected_collect": sim["challenger"]["collected"], "expected_net": sim["challenger"]["net"],
                      "uplift_net": sim["uplift"]["net"], "uplift_pct": sim["uplift"]["net_pct"],
                      "specialist": sum(1 for d in ds if d["hard_stop"])},
+            "desks": {
+                "RETAIL_NCA": {
+                    "accounts": len(ds),
+                    "balance": retail_balance,
+                    "arrears": retail_arrears,
+                    "expected_net": sim["challenger"]["net"],
+                    "specialist": sum(1 for d in ds if d["hard_stop"]),
+                },
+                "TRADE_CREDIT": {
+                    **tc_k,
+                    "underwriting_total": uw_sum["total"],
+                    "underwriting_escalated": uw_sum["escalated_senior_uw"],
+                    "underwriting_suspended": uw_sum["limit_suspended"],
+                    "underwriting_reinstatement": uw_sum["reinstatement_review"],
+                    "approved_limit_exposure_zar": uw_sum["total_approved_exposure_zar"],
+                },
+                "COMBINED": {
+                    "total_accounts": len(ds) + tc_k["active_buyers"],
+                    "total_exposure_zar": round(retail_balance + tc_k["total_exposure_zar"], 2),
+                    "total_arrears_zar": round(retail_arrears + tc_k["total_arrears_zar"], 2),
+                    "audit_records": len(pf.audit),
+                    "audit_head_hash": pf.audit.head_hash,
+                },
+            },
             "buckets": by_bucket,
             "strategy": {k: sim[k] for k in ("champion", "challenger", "uplift")},
             "teams": Counter(d["team"] for d in ds),
@@ -411,15 +478,35 @@ def summary(pf: Platform) -> dict:
 
 def queue(pf: Platform, qs: dict) -> list[dict]:
     team, bucket_, q = qs.get("team", [""])[0], qs.get("bucket", [""])[0], qs.get("q", [""])[0].lower()
+    desk = (qs.get("desk", ["ALL"])[0] or "ALL").strip().upper()
+    if desk not in tradecredit.DESKS:
+        desk = "ALL"
     limit = int(qs.get("limit", ["200"])[0])
     with pf.lock:
-        rows = [d for d in pf.decisions.values()
+        pool = []
+        if desk in ("ALL", "RETAIL_NCA"):
+            for d in pf.decisions.values():
+                pool.append({**d, "desk": d.get("desk", "RETAIL_NCA")})
+        if desk in ("ALL", "TRADE_CREDIT"):
+            for td in pf.trade_decisions.values():
+                pool.append(dict(td))
+        rows = [d for d in pool
                 if (not team or d["team"] == team) and (not bucket_ or d["bucket"] == bucket_)
                 and (not q or q in d["account_id"].lower() or q in d["customer_name"].lower())]
     rows.sort(key=lambda d: (d["hard_stop"] is None, d["priority"]), reverse=True)
-    keep = ("account_id", "customer_name", "product", "balance", "arrears", "dpd", "bucket", "p_pay",
+    keep = ("account_id", "desk", "customer_name", "product", "balance", "arrears", "dpd", "bucket", "p_pay",
             "treatment", "label", "team", "uplift", "priority", "scheduled_for", "notes", "hard_stop")
-    return [{k: d[k] for k in keep} for d in rows[:limit]]
+    tc_extra = ("entity_type", "annual_turnover_zar", "credit_limit_zar", "insured_pct", "lifecycle_stage",
+                "liaison_desk", "liaison_desk_code", "nca_threshold_flag", "nca_threshold_note",
+                "underwriting_case_id", "reserve_zar", "salvage_recovered_zar", "lod_cadence", "trade_type", "currency")
+    out = []
+    for d in rows[:limit]:
+        item = {k: d.get(k) for k in keep}
+        if d.get("desk") == "TRADE_CREDIT":
+            for ek in tc_extra:
+                item[ek] = d.get(ek)
+        out.append(item)
+    return out
 
 
 def _receipt(rec: dict) -> dict:
@@ -429,16 +516,18 @@ def _receipt(rec: dict) -> dict:
 
 def workflow(pf: Platform, acc_id: str) -> dict:
     with pf.lock:
+        a, _ = pf._lookup_account(acc_id)
+        score = pf.scores.get(acc_id, pf.model.predict(a))
         return {"arrangement": pf.arrangements.get(acc_id), "aod": pf.aods.get(acc_id), "handover": pf.handovers.get(acc_id),
                 "panels": {k: v["label"] for k, v in handovers.PANELS.items()}, "gate": handovers.GATE_CONFIG,
-                "broken_ptp": pf.by_id[acc_id]["broken_ptp"], "p_pay": round(pf.scores[acc_id], 3)}
+                "broken_ptp": a["broken_ptp"], "p_pay": round(score, 3)}
 
 
 def hitl_queue(pf: Platform) -> list[dict]:
     out = []
     with pf.lock:
         items = list(pf.aods.values()) + list(pf.handovers.values())
-        valid_ids = set(pf.by_id)
+        valid_ids = set(pf.by_id) | set(pf.trade_by_id)
     for item in items:
         if item.get("account_id") not in valid_ids:
             continue
@@ -451,16 +540,22 @@ def hitl_queue(pf: Platform) -> list[dict]:
 
 def account_detail(pf: Platform, acc_id: str) -> dict | None:
     with pf.lock:
-        a, d = pf.by_id.get(acc_id), pf.decisions.get(acc_id)
+        a, d = pf._lookup_account(acc_id)
         if not a:
             return None
         public = {k: v for k, v in a.items() if not k.startswith("_")}
-        history = [e for e in pf.audit.latest(500, account_id=acc_id) if e["event_type"] in ("OUTCOME_RECORDED", "POLICY_OVERRIDE")]
+        history = [e for e in pf.audit.latest(500, account_id=acc_id)
+                   if e["event_type"] in ("OUTCOME_RECORDED", "POLICY_OVERRIDE", "MITIGATION_STAGE_UPDATED",
+                                          "MITIGATION_SETTLED", "UW_LIMIT_SUSPENDED", "UW_LIMIT_REINSTATED",
+                                          "LIAISON_HANDOVER_LOGGED", "CLAIMS_RECON_SAVED")]
         assist = assistant.draft(a, d)
         assist["guardrail"] = guardrails.validate_assist(a, d, assist)
         if assist["message"] and not assist["guardrail"]["passed"]:
             assist["message"] = None  # never show a message the guardrails reject
-        return {"account": public, "decision": d, "assist": assist, "history": history}
+        out = {"account": public, "decision": d, "assist": assist, "history": history}
+        if a.get("desk") == "TRADE_CREDIT":
+            out["underwriting_cases"] = pf.underwriting.find_by_account(acc_id)
+        return out
 
 
 def get_app_state() -> Platform:
@@ -640,7 +735,7 @@ class Handler(BaseHTTPRequestHandler):
                 ext_cnt = len(pf.synced_external)
             return self._send(200, {
                 "mode": "clean-core-plugin",
-                "version": "1.2",
+                "version": "1.3",
                 "api_key_hint": pf.auth.api_key_hint,
                 "supported_sources": list(sap.SUPPORTED_SOURCES),
                 "synced_external_accounts": ext_cnt,
@@ -648,6 +743,17 @@ class Handler(BaseHTTPRequestHandler):
                 "webhook_deliveries": len(dels),
                 "frame_ancestors": _frame_ancestors(),
             })
+        if u.path == "/api/underwriting/cases":
+            return self._send(200, pf.underwriting.list_cases())
+        if u.path == "/api/tradecredit/overview":
+            with pf.lock:
+                uw = pf.underwriting.list_cases()
+                ov = pf.tradecredit.build_overview(uw["summary"], pf.daily_signoffs)
+            return self._send(200, {**ov, "underwriting": uw})
+        if u.path == "/api/retail/ops":
+            with pf.lock:
+                ops = tradecredit.build_retail_ops(pf.accounts, pf.decisions, pf.dialer_state, pf.trace_log, pf.daily_signoffs)
+            return self._send(200, ops)
         if u.path == "/api/plugin/webhooks":
             return self._send(200, pf.webhooks.list_subscribers(include_secret=False))
         if u.path == "/api/plugin/webhooks/deliveries":
@@ -717,7 +823,7 @@ class Handler(BaseHTTPRequestHandler):
                 )
         if u.path.startswith("/api/account/") and u.path.endswith("/workflow"):
             acc_id = u.path.split("/")[3]
-            return self._send(200, workflow(pf, acc_id)) if acc_id in pf.by_id else self._send(404, {"error": "not found"})
+            return self._send(200, workflow(pf, acc_id)) if (acc_id in pf.by_id or acc_id in pf.trade_by_id) else self._send(404, {"error": "not found"})
         if u.path == "/api/hitl/queue":
             return self._send(200, hitl_queue(pf))
         if u.path.startswith("/api/account/"):
@@ -821,7 +927,9 @@ class Handler(BaseHTTPRequestHandler):
                 pf.webhooks.register_subscriber(
                     name="SAP Integration Suite (Demo Dry-Run)",
                     target_url="https://sap-integration.local/odata/collectiq/events",
-                    events=["HITL_APPROVED", "HITL_REJECTED", "CONDUCT_SIGNAL", "DISPUTE_DETECTED", "PTP_CREATED", "ESCALATE_REVIEW", "PLUGIN_SYNC"],
+                    events=["HITL_APPROVED", "HITL_REJECTED", "CONDUCT_SIGNAL", "DISPUTE_DETECTED", "PTP_CREATED",
+                            "ESCALATE_REVIEW", "PLUGIN_SYNC", "UNDERWRITING_LIMIT_ALERT", "UW_LIMIT_SUSPENDED",
+                            "UW_LIMIT_REINSTATED", "RESERVE_ADJUSTED", "MITIGATION_SETTLED"],
                     fmt="sap_odata",
                     dry_run=True,
                     created_by=actor,
@@ -916,7 +1024,7 @@ class Handler(BaseHTTPRequestHandler):
                                       account_id=acc_id, action=f"copilot/{feature}"):
                 return
             with pf.lock:
-                a, d = pf.by_id.get(acc_id), pf.decisions.get(acc_id)
+                a, d = pf._lookup_account(acc_id)
                 if not a:
                     return self._send(404, {"error": "not found"})
                 transcript = [t for t in body.get("transcript", []) if isinstance(t, dict)][-40:]
@@ -974,7 +1082,8 @@ class Handler(BaseHTTPRequestHandler):
                                       account_id=acc_id, action="outcome"):
                 return
             with pf.lock:
-                if acc_id not in pf.by_id:
+                acc_obj, dec_obj = pf._lookup_account(acc_id)
+                if not acc_obj:
                     return self._send(404, {"error": "not found"})
                 allowed = {"PTP", "PAID", "RPC_NO_PTP", "NO_CONTACT", "DISPUTE", "HARDSHIP", "OVERRIDE"}
                 if body.get("outcome") not in allowed:
@@ -994,7 +1103,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self._send(400, {"error": "OVERRIDE requires a non-empty note"})
                     if not actor:
                         return self._send(400, {"error": "OVERRIDE requires a non-empty actor"})
-                    verdict = compliance.evaluate(pf.by_id[acc_id], date.today(), pf.policy)
+                    verdict = compliance.evaluate(acc_obj, date.today(), pf.policy)
                     if verdict["hard_stop"]:
                         rec = pf.audit.append(
                             "OVERRIDE_BLOCKED",
@@ -1004,7 +1113,7 @@ class Handler(BaseHTTPRequestHandler):
                                 "note": note.strip(),
                                 "reason": verdict["hard_stop"]["reason"],
                                 "team": verdict["hard_stop"]["team"],
-                                "recommended": pf.decisions[acc_id]["treatment"],
+                                "recommended": dec_obj["treatment"],
                             },
                             account_id=acc_id,
                         )
@@ -1023,9 +1132,400 @@ class Handler(BaseHTTPRequestHandler):
                                       actor or "agent.demo",
                                       {"outcome": body["outcome"], "amount": body.get("amount"),
                                        "note": note,
-                                       "recommended": pf.decisions[acc_id]["treatment"]}, account_id=acc_id)
+                                       "recommended": dec_obj["treatment"]}, account_id=acc_id)
                 return self._send(200, {"ok": True, "seq": rec["seq"], "record_hash": rec["record_hash"]})
         parts = u.path.strip("/").split("/")
+        if u.path == "/api/underwriting/cases":
+            if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="underwriting/create"):
+                return
+            actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+            try:
+                with pf.lock:
+                    case = pf.underwriting.create_case(body, actor=actor)
+                    pf.tradecredit.ensure_account(
+                        case["account_id"],
+                        case["buyer_name"],
+                        case["entity_type"],
+                        case["annual_turnover_zar"],
+                        case["requested_limit_zar"],
+                        case["insured_pct"],
+                        case["case_id"],
+                    )
+                    pf._recompute_trade_decisions()
+                    rec = pf.audit.append(
+                        "UW_CASE_CREATED",
+                        actor,
+                        {
+                            "case_id": case["case_id"],
+                            "buyer_name": case["buyer_name"],
+                            "requested_limit_zar": case["requested_limit_zar"],
+                            "status": case["status"],
+                            "escalation_required": case["escalation_required"],
+                            "escalation_reasons": case["escalation_reasons"],
+                        },
+                        account_id=case["account_id"],
+                    )
+                    if case["escalation_required"]:
+                        rec = pf.audit.append(
+                            "UW_ESCALATED",
+                            actor,
+                            {
+                                "case_id": case["case_id"],
+                                "buyer_name": case["buyer_name"],
+                                "reasons": case["escalation_reasons"],
+                            },
+                            account_id=case["account_id"],
+                        )
+            except underwriting.UnderwritingError as e:
+                return self._send(400, {"error": str(e)})
+            return self._send(200, {"ok": True, "case": case, "receipt": _receipt(rec)})
+
+        if len(parts) == 5 and parts[:3] == ["api", "underwriting", "cases"] and parts[4] == "sop":
+            case_id = parts[3]
+            if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="underwriting/sop"):
+                return
+            actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+            try:
+                with pf.lock:
+                    case = pf.underwriting.update_sop(
+                        case_id,
+                        body.get("sop_checklist") if "sop_checklist" in body else body.get("checklist"),
+                        body.get("underwriter_notes") if "underwriter_notes" in body else None,
+                        actor=actor,
+                    )
+                    pf._recompute_trade_decisions()
+                    rec = pf.audit.append(
+                        "UW_SOP_UPDATED",
+                        actor,
+                        {
+                            "case_id": case["case_id"],
+                            "sop_completion_pct": case["sop_completion_pct"],
+                            "escalation_required": case["escalation_required"],
+                            "status": case["status"],
+                            "escalation_reasons": case["escalation_reasons"],
+                        },
+                        account_id=case["account_id"],
+                    )
+            except KeyError:
+                return self._send(404, {"error": "underwriting case not found"})
+            except underwriting.UnderwritingError as e:
+                return self._send(400, {"error": str(e)})
+            return self._send(200, {"ok": True, "case": case, "receipt": _receipt(rec)})
+
+        if len(parts) == 5 and parts[:3] == ["api", "underwriting", "cases"] and parts[4] == "decision":
+            case_id = parts[3]
+            if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="underwriting/decision"):
+                return
+            actor = session["username"] if session else str(body.get("actor") or body.get("approver_name") or "approver.demo")
+            actor_role = session["role"] if session else body.get("role")
+            wh_to_emit: list[tuple[str, dict]] = []
+            try:
+                with pf.lock:
+                    case, audit_event = pf.underwriting.record_decision(
+                        case_id,
+                        str(body.get("decision") or ""),
+                        actor=actor,
+                        actor_role=actor_role,
+                        notes=str(body.get("notes") or ""),
+                        approved_limit_zar=body.get("approved_limit_zar"),
+                    )
+                    acc_id = case["account_id"]
+                    if audit_event == "UW_LIMIT_REINSTATED":
+                        ta = pf.tradecredit.get_account(acc_id)
+                        if ta:
+                            pf.tradecredit.ensure_account(
+                                acc_id,
+                                case["buyer_name"],
+                                case["entity_type"],
+                                case["annual_turnover_zar"],
+                                case["approved_limit_zar"],
+                                case["insured_pct"],
+                                case["case_id"],
+                            )
+                            pf.tradecredit.update_mitigation_stage(
+                                acc_id,
+                                "COURTESY_CALL",
+                                notes=f"Credit limit reinstated to R{case['approved_limit_zar']:,.0f} by {actor}; policyholder notified.",
+                                actor=actor,
+                            )
+                    pf._recompute_trade_decisions()
+                    rec = pf.audit.append(
+                        audit_event,
+                        actor,
+                        {
+                            "case_id": case["case_id"],
+                            "buyer_name": case["buyer_name"],
+                            "decision": str(body.get("decision") or "").upper(),
+                            "status": case["status"],
+                            "approved_limit_zar": case["approved_limit_zar"],
+                            "notes": str(body.get("notes") or "")[:300],
+                        },
+                        account_id=acc_id,
+                    )
+                    if audit_event == "UW_LIMIT_REINSTATED":
+                        wh_to_emit.append(("UW_LIMIT_REINSTATED", {
+                            "account_id": acc_id,
+                            "business_partner": acc_id,
+                            "contract_account": case["case_id"],
+                            "action": "UW_LIMIT_REINSTATED",
+                            "panel_type": "TRADE_CREDIT_UNDERWRITING",
+                            "approver_id": actor,
+                            "sha256_audit_receipt": rec["record_hash"],
+                            "details": {
+                                "case_id": case["case_id"],
+                                "buyer_name": case["buyer_name"],
+                                "approved_limit_zar": case["approved_limit_zar"],
+                                "policyholder_notified": True,
+                            },
+                        }))
+                    elif audit_event == "UW_LIMIT_SUSPENDED":
+                        wh_payload = {
+                            "account_id": acc_id,
+                            "business_partner": acc_id,
+                            "contract_account": case["case_id"],
+                            "action": "UNDERWRITING_LIMIT_ALERT",
+                            "panel_type": "TRADE_CREDIT_UNDERWRITING",
+                            "approver_id": actor,
+                            "sha256_audit_receipt": rec["record_hash"],
+                            "details": {
+                                "case_id": case["case_id"],
+                                "buyer_name": case["buyer_name"],
+                                "status": "LIMIT_SUSPENDED",
+                                "notes": str(body.get("notes") or "")[:300],
+                            },
+                        }
+                        wh_to_emit.append(("UNDERWRITING_LIMIT_ALERT", wh_payload))
+                        wh_to_emit.append(("UW_LIMIT_SUSPENDED", {**wh_payload, "action": "UW_LIMIT_SUSPENDED"}))
+            except KeyError:
+                return self._send(404, {"error": "underwriting case not found"})
+            except (underwriting.UnderwritingAuthError, underwriting.UnderwritingMakerCheckerError) as e:
+                with pf.lock:
+                    pf.audit.append(
+                        "AUTH_DENIED",
+                        actor,
+                        {"action": f"underwriting/decision/{case_id}", "reason": str(e)},
+                    )
+                return self._send(403, {"error": str(e)})
+            except underwriting.UnderwritingError as e:
+                return self._send(400, {"error": str(e)})
+            for ev_name, ev_data in wh_to_emit:
+                pf.emit_webhook(ev_name, ev_data, account_id=case["account_id"])
+            return self._send(200, {"ok": True, "case": case, "audit_event": audit_event, "receipt": _receipt(rec)})
+
+        if len(parts) == 5 and parts[:2] == ["api", "account"] and parts[3] == "mitigation" and parts[4] in ("stage", "settle"):
+            acc_id, sub_act = parts[2], parts[4]
+            if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True,
+                                      account_id=acc_id, action=f"mitigation/{sub_act}"):
+                return
+            actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+            wh_to_emit: list[tuple[str, dict]] = []
+            try:
+                if sub_act == "stage":
+                    stage = str(body.get("stage") or "").strip().upper()
+                    with pf.lock:
+                        acc = pf.tradecredit.update_mitigation_stage(
+                            acc_id,
+                            stage,
+                            notes=str(body.get("notes") or ""),
+                            actor=actor,
+                            broken_promise=bool(body.get("broken_promise", False)),
+                        )
+                        rec = pf.audit.append(
+                            "MITIGATION_STAGE_UPDATED",
+                            actor,
+                            {"stage": acc["lifecycle_stage"], "lod_cadence": acc["lod_cadence"], "reserve_zar": acc["reserve_zar"],
+                             "notes": acc["mitigation_status"][:300]},
+                            account_id=acc_id,
+                        )
+                        suspended_cases = []
+                        if acc["lifecycle_stage"] in ("MITIGATION_PRE_CLAIM", "CLAIMS_RECON"):
+                            reason = f"Buyer entered {acc['lifecycle_stage']} ({acc['lod_cadence']}); credit limit suspended pending mitigation/claim resolution."
+                            suspended_cases = pf.underwriting.suspend_for_account(acc_id, reason, actor=actor)
+                            for sc in suspended_cases:
+                                srec = pf.audit.append(
+                                    "UW_LIMIT_SUSPENDED",
+                                    actor,
+                                    {"case_id": sc["case_id"], "buyer_name": sc["buyer_name"], "trigger": acc["lifecycle_stage"],
+                                     "reserve_zar": acc["reserve_zar"]},
+                                    account_id=acc_id,
+                                )
+                                wh_data = {
+                                    "account_id": acc_id,
+                                    "business_partner": acc_id,
+                                    "contract_account": sc["case_id"],
+                                    "action": "UNDERWRITING_LIMIT_ALERT",
+                                    "panel_type": "TRADE_CREDIT_MITIGATION",
+                                    "approver_id": actor,
+                                    "sha256_audit_receipt": srec["record_hash"],
+                                    "details": {"case_id": sc["case_id"], "status": "LIMIT_SUSPENDED", "trigger": acc["lifecycle_stage"]},
+                                }
+                                wh_to_emit.append(("UNDERWRITING_LIMIT_ALERT", wh_data))
+                                wh_to_emit.append(("UW_LIMIT_SUSPENDED", {**wh_data, "action": "UW_LIMIT_SUSPENDED"}))
+                        pf._recompute_trade_decisions()
+                    for ev_name, ev_data in wh_to_emit:
+                        pf.emit_webhook(ev_name, ev_data, account_id=acc_id)
+                    return self._send(200, {"ok": True, "account": acc, "suspended_cases": suspended_cases, "receipt": _receipt(rec)})
+                else:
+                    with pf.lock:
+                        res = pf.tradecredit.settle_mitigation(
+                            acc_id,
+                            settlement_amount_zar=body.get("settlement_amount_zar"),
+                            notes=str(body.get("notes") or ""),
+                            release_reserve=bool(body.get("release_reserve", True)),
+                            actor=actor,
+                        )
+                        rec = pf.audit.append(
+                            "MITIGATION_SETTLED",
+                            actor,
+                            {
+                                "settlement_amount_zar": res["settlement_amount_zar"],
+                                "previous_reserve_zar": res["previous_reserve_zar"],
+                                "new_reserve_zar": res["new_reserve_zar"],
+                                "reserve_released_zar": res["reserve_released_zar"],
+                            },
+                            account_id=acc_id,
+                        )
+                        moved_cases = pf.underwriting.move_suspended_to_reinstatement(
+                            acc_id,
+                            f"Mitigation/salvage settled (R{res['settlement_amount_zar']:,.2f}) and reserve adjusted to R{res['new_reserve_zar']:,.2f}; ready for human Underwriter limit reinstatement.",
+                            actor=actor,
+                        )
+                        pf._recompute_trade_decisions()
+                    wh_base = {
+                        "account_id": acc_id,
+                        "business_partner": acc_id,
+                        "contract_account": acc_id,
+                        "action": "RESERVE_ADJUSTED",
+                        "panel_type": "TRADE_CREDIT_SALVAGE",
+                        "approver_id": actor,
+                        "sha256_audit_receipt": rec["record_hash"],
+                        "details": {
+                            "settlement_amount_zar": res["settlement_amount_zar"],
+                            "previous_reserve_zar": res["previous_reserve_zar"],
+                            "new_reserve_zar": res["new_reserve_zar"],
+                            "reserve_released_zar": res["reserve_released_zar"],
+                            "reinstatement_cases": [c["case_id"] for c in moved_cases],
+                        },
+                    }
+                    pf.emit_webhook("RESERVE_ADJUSTED", wh_base, account_id=acc_id)
+                    pf.emit_webhook("MITIGATION_SETTLED", {**wh_base, "action": "MITIGATION_SETTLED"}, account_id=acc_id)
+                    return self._send(200, {"ok": True, **res, "reinstatement_cases": moved_cases, "receipt": _receipt(rec)})
+            except KeyError:
+                return self._send(404, {"error": "trade credit account not found"})
+            except (ValueError, TypeError) as e:
+                return self._send(400, {"error": str(e)})
+
+        if u.path == "/api/tradecredit/claims-recon":
+            if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="tradecredit/claims-recon"):
+                return
+            actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+            try:
+                recon = tradecredit.calculate_claims_recon(body)
+            except (ValueError, TypeError) as e:
+                return self._send(400, {"error": str(e)})
+            acc_id = str(body.get("account_id") or "").strip() or None
+            with pf.lock:
+                acc = pf.tradecredit.save_claims_recon(acc_id, recon)
+                pf._recompute_trade_decisions()
+                rec = pf.audit.append(
+                    "CLAIMS_RECON_SAVED",
+                    actor,
+                    {
+                        "trade_type": recon["trade_type"],
+                        "currency": recon["currency"],
+                        "fx_rate": recon["fx_rate"],
+                        "net_insurable_exposure_zar": recon["net_insurable_exposure_zar"],
+                        "claimable_indemnity_zar": recon["claimable_indemnity_zar"],
+                        "recommended_reserve_zar": recon["recommended_reserve_zar"],
+                    },
+                    account_id=acc_id,
+                )
+            return self._send(200, {"ok": True, "recon": recon, "account": acc, "receipt": _receipt(rec)})
+
+        if u.path == "/api/tradecredit/liaison/handover":
+            if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="tradecredit/liaison"):
+                return
+            actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+            acc_id = str(body.get("account_id") or "").strip()
+            try:
+                with pf.lock:
+                    res = pf.tradecredit.place_liaison_handover(
+                        acc_id,
+                        assigned_firm=body.get("assigned_firm"),
+                        notes=str(body.get("notes") or ""),
+                        actor=actor,
+                    )
+                    pf._recompute_trade_decisions()
+                    rec = pf.audit.append(
+                        "LIAISON_HANDOVER_LOGGED",
+                        actor,
+                        {
+                            "desk_code": res["liaison"]["desk_code"],
+                            "desk_label": res["liaison"]["desk_label"],
+                            "assigned_firm": res["liaison"]["assigned_firm"],
+                            "balance": res["account"]["balance"],
+                        },
+                        account_id=acc_id,
+                    )
+            except KeyError:
+                return self._send(404, {"error": "trade credit account not found"})
+            return self._send(200, {"ok": True, **res, "receipt": _receipt(rec)})
+
+        if u.path == "/api/retail/ops/action":
+            if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="retail/ops"):
+                return
+            actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+            act = str(body.get("action") or "").strip().lower()
+            now_utc = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            if act == "set_dialer_mode":
+                mode = str(body.get("mode") or "").strip().upper()
+                if mode not in ("PROGRESSIVE", "PREDICTIVE", "PREVIEW"):
+                    return self._send(400, {"error": "mode must be PROGRESSIVE, PREDICTIVE, or PREVIEW"})
+                with pf.lock:
+                    pf.dialer_state = {"mode": mode, "updated_by": actor, "updated_at_utc": now_utc}
+                    pf.storage.set_state("retail_dialer_state", pf.dialer_state)
+                    rec = pf.audit.append("DIALER_SESSION_UPDATED", actor, {"mode": mode})
+                    ops = tradecredit.build_retail_ops(pf.accounts, pf.decisions, pf.dialer_state, pf.trace_log, pf.daily_signoffs)
+                return self._send(200, {"ok": True, "ops": ops, "receipt": _receipt(rec)})
+            if act == "trigger_trace":
+                acc_id = str(body.get("account_id") or "").strip()
+                with pf.lock:
+                    if acc_id not in pf.by_id:
+                        return self._send(404, {"error": "account not found"})
+                    pf.trace_log[acc_id] = {"status": "TRACE_DISPATCHED", "updated_by": actor, "updated_at_utc": now_utc}
+                    pf.storage.set_state("retail_trace_log", pf.trace_log)
+                    rec = pf.audit.append(
+                        "TRACING_ACTION_LOGGED",
+                        actor,
+                        {"status": "TRACE_DISPATCHED", "dpd": pf.by_id[acc_id]["dpd"], "arrears": pf.by_id[acc_id]["arrears"]},
+                        account_id=acc_id,
+                    )
+                    ops = tradecredit.build_retail_ops(pf.accounts, pf.decisions, pf.dialer_state, pf.trace_log, pf.daily_signoffs)
+                return self._send(200, {"ok": True, "ops": ops, "receipt": _receipt(rec)})
+            return self._send(400, {"error": "unknown retail ops action"})
+
+        if u.path == "/api/desk/verification/signoff":
+            if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="desk/verification"):
+                return
+            actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+            desk = str(body.get("desk") or "TRADE_CREDIT").strip().upper()
+            if desk not in ("RETAIL_NCA", "TRADE_CREDIT"):
+                return self._send(400, {"error": "desk must be RETAIL_NCA or TRADE_CREDIT"})
+            entry = {
+                "desk": desk,
+                "consultant": str(body.get("consultant") or actor)[:120],
+                "accuracy_pct": round(max(0.0, min(100.0, float(body.get("accuracy_pct") or 98.5))), 1),
+                "coaching_note": str(body.get("coaching_note") or "Daily accuracy verified.")[:400],
+                "signed_by": actor,
+                "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+            }
+            with pf.lock:
+                pf.daily_signoffs.append(entry)
+                pf.daily_signoffs = pf.daily_signoffs[-50:]
+                pf.storage.set_state("desk_daily_signoffs", pf.daily_signoffs)
+                rec = pf.audit.append("VERIFICATION_SIGNED_OFF", actor, entry)
+            return self._send(200, {"ok": True, "signoff": entry, "receipt": _receipt(rec)})
+
         if len(parts) >= 4 and parts[:2] == ["api", "account"] and parts[3] in ("arrangement", "followup", "aod", "handover"):
             return self._workflow_post(parts[2], "/".join(parts[3:]), body, session=session, token_invalid=token_invalid)
         if u.path == "/api/training/score":

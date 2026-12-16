@@ -92,23 +92,90 @@ body.plugin-mode #pluginRoot{display:block}
 .plug-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#10231d;color:#fff;padding:10px 12px;border-radius:10px;margin-bottom:10px}
 .plug-badges{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .wh-item{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:6px 0;background:#f8faf9;font-size:11px;word-break:break-all}
+/* v1.3 Colorful 3D Dual-Desk & Underwriting SOP styles */
+body.desk-retail nav{background:linear-gradient(180deg,#0c2220 0%,#102a27 60%,#0c202c 100%)}
+body.desk-trade nav{background:linear-gradient(180deg,#1a1136 0%,#1d1744 55%,#0e2638 100%)}
+body.desk-trade nav button.active{background:linear-gradient(135deg,#7c3aed 0%,#06b6d4 100%);color:#fff;box-shadow:0 4px 14px rgba(124,58,237,.35)}
+body.desk-retail nav button.active{background:linear-gradient(135deg,#0f766e 0%,#1d8a6f 100%);color:#fff;box-shadow:0 4px 14px rgba(15,118,110,.32)}
+body.desk-retail nav button.only-trade{display:none}
+body.desk-trade nav button.only-retail{display:none}
+.desk-switcher{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;margin:0 0 18px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#ffffff 0%,#f3f6fb 100%);border:1px solid #d9e2ec;box-shadow:0 8px 24px rgba(15,23,42,.06),inset 0 1px 0 #fff}
+.desk-btn{flex:1;min-width:230px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-radius:14px;border:0;cursor:pointer;text-align:left;color:#fff;position:relative;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
+.desk-btn.retail{background:linear-gradient(135deg,#1d4ed8 0%,#0ea584 100%);box-shadow:0 5px 0 #0b5d50,0 10px 20px rgba(14,165,132,.22)}
+.desk-btn.trade{background:linear-gradient(135deg,#6d28d9 0%,#0891b2 100%);box-shadow:0 5px 0 #4c1d95,0 10px 20px rgba(109,40,217,.22)}
+.desk-btn:hover{transform:translateY(-2px);filter:brightness(1.04)}
+.desk-btn:active{transform:translateY(2px)}
+.desk-btn.inactive{opacity:.66;filter:saturate(.72)}
+.desk-btn.active{outline:3px solid rgba(255,255,255,.92);box-shadow:0 6px 0 rgba(15,23,42,.28),0 14px 28px rgba(37,99,235,.28)}
+.desk-btn .dt{font-size:15px;font-weight:750;letter-spacing:-.01em}
+.desk-btn .ds{font-size:11.5px;opacity:.92;margin-top:2px}
+.desk-btn .dk{font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.22);backdrop-filter:blur(4px);white-space:nowrap}
+.exec-toggle{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:10px 14px;border-radius:14px;border:1px solid #cbd5e1;background:linear-gradient(180deg,#ffffff 0%,#eef2f7 100%);box-shadow:0 4px 0 #cbd5e1;color:#1e293b;font-weight:650;font-size:12px;cursor:pointer;min-width:165px;transition:transform .14s}
+.exec-toggle:hover{transform:translateY(-1px)}
+.exec-toggle.on{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%);color:#fff;border-color:#0f172a;box-shadow:0 4px 0 #020617}
+.exec-strip{display:none;margin:-6px 0 18px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#0f172a 0%,#162447 55%,#143642 100%);color:#e2e8f0;box-shadow:0 10px 26px rgba(15,23,42,.2)}
+.exec-strip.open{display:block}
+.exec-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.exec-tile{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:10px 12px}
+.exec-tile .l{font-size:11px;color:#94a3b8}.exec-tile .v{font-size:18px;font-weight:700;color:#fff;margin-top:2px;font-variant-numeric:tabular-nums}.exec-tile .d{font-size:11px;color:#cbd5e1;margin-top:2px}
+.flow-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 18px}
+.flow-step{border-radius:14px;padding:12px 14px;color:#fff;cursor:pointer;position:relative;border:0;text-align:left;transition:transform .16s,box-shadow .16s}
+.flow-step.s1{background:linear-gradient(135deg,#7c3aed 0%,#4f46e5 100%);box-shadow:0 4px 0 #4338ca,0 8px 18px rgba(124,58,237,.22)}
+.flow-step.s2{background:linear-gradient(135deg,#2563eb 0%,#0284c7 100%);box-shadow:0 4px 0 #1d4ed8,0 8px 18px rgba(37,99,235,.22)}
+.flow-step.s3{background:linear-gradient(135deg,#0891b2 0%,#0d9488 100%);box-shadow:0 4px 0 #0f766e,0 8px 18px rgba(8,145,178,.22)}
+.flow-step.s4{background:linear-gradient(135deg,#059669 0%,#d97706 100%);box-shadow:0 4px 0 #047857,0 8px 18px rgba(5,150,105,.22)}
+.flow-step:hover{transform:translateY(-2px)}
+.flow-step.cur{outline:3px solid #fbbf24;transform:translateY(-2px)}
+.flow-step .fn{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.9;font-weight:700}
+.flow-step .ft{font-size:13.5px;font-weight:750;margin:3px 0}
+.flow-step .fc{font-size:11.5px;opacity:.94}
+.uw-grid{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
+.uw-case-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;cursor:pointer;margin-bottom:10px;transition:transform .14s,box-shadow .14s,border-color .14s}
+.uw-case-card:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,23,42,.08)}
+.uw-case-card.sel{border-color:#6d28d9;box-shadow:0 0 0 2px rgba(109,40,217,.22),0 8px 18px rgba(109,40,217,.12);background:#faf8ff}
+@keyframes uwGlow{0%,100%{box-shadow:0 0 0 0 rgba(217,119,6,.45),0 0 14px rgba(124,58,237,.35)}50%{box-shadow:0 0 0 5px rgba(217,119,6,.18),0 0 22px rgba(124,58,237,.55)}}
+.uw-esc-glow{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:11.5px;font-weight:750;color:#fff;background:linear-gradient(135deg,#d97706 0%,#7c3aed 100%);animation:uwGlow 2.2s infinite}
+.nca-flag-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:650;background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
+.sop-row{display:grid;grid-template-columns:24px 1fr 130px;gap:10px;align-items:center;padding:8px 10px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:7px;background:#fcfdff}
+.sop-row.verified{border-color:#a7f3d0;background:#f0fdf7}
+.sop-row.exception{border-color:#fca5a5;background:#fef2f2}
+.btn3d{font:inherit;font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:10px;border:0;color:#fff;cursor:pointer;transition:transform .12s,box-shadow .12s,filter .12s}
+.btn3d:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.btn3d:active{transform:translateY(2px)}
+.btn3d:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.btn3d.emerald{background:linear-gradient(135deg,#059669,#10b981);box-shadow:0 4px 0 #047857}
+.btn3d.violet{background:linear-gradient(135deg,#7c3aed,#06b6d4);box-shadow:0 4px 0 #5b21b6}
+.btn3d.cobalt{background:linear-gradient(135deg,#2563eb,#0ea5e9);box-shadow:0 4px 0 #1d4ed8}
+.btn3d.amber{background:linear-gradient(135deg,#d97706,#f59e0b);box-shadow:0 4px 0 #b45309}
+.btn3d.crimson{background:linear-gradient(135deg,#dc2626,#e11d48);box-shadow:0 4px 0 #991b1b}
+.tc-desk-box{border-radius:14px;padding:14px 16px;border:1px solid #dbe4f0;background:#fff;box-shadow:0 6px 18px rgba(15,23,42,.05)}
+.tc-desk-box.att{border-top:4px solid #6d28d9}
+.tc-desk-box.dca{border-top:4px solid #0891b2}
+@media(max-width:1100px){.uw-grid,.flow-bar,.exec-grid{grid-template-columns:1fr}}
 @media(max-width:1000px){.k4,.c2,.c32{grid-template-columns:1fr}.app{grid-template-columns:1fr}nav{position:static;height:auto}nav .foot{display:none}}
 </style>
 </head>
-<body>
+<body class="desk-retail">
 <div id="pluginRoot" data-plugin-sidebar="true"></div>
 <div class="app">
 <nav>
   <div class="logo">CollectIQ</div>
-  <div class="sub">Collections & Recoveries Intelligence</div>
-  <button data-view="overview" class="active">Portfolio overview</button>
-  <button data-view="queue">Agent work queue</button>
-  <button data-view="lab">Strategy lab</button>
-  <button data-view="compliance">Compliance & conduct</button>
-  <button data-view="model">Model health</button>
+  <div class="sub" id="navDeskSub">Retail / Consumer · NCA Desk</div>
+  <button data-view="overview" class="only-retail active">Portfolio overview</button>
+  <button data-view="queue" class="only-retail">NCA work queue</button>
+  <button data-view="retail_ops" class="only-retail">Dialer &amp; Anti-Roll Tracing</button>
+  <button data-view="hitl" class="only-retail">HITL Approvals &amp; Handovers<span class="nbadge" id="hitlCount">0</span></button>
+  <button data-view="lab" class="only-retail">Strategy lab</button>
+  <button data-view="compliance" class="only-retail">Compliance &amp; conduct</button>
+  <button data-view="model" class="only-retail">Model health</button>
+  <button data-view="retail_targets" class="only-retail">Targets &amp; Coaching</button>
+  <button data-view="tc_uw" class="only-trade">1. Underwriting SOP<span class="nbadge" id="uwEscCount">0</span></button>
+  <button data-view="tc_mit" class="only-trade">2. Mitigation &amp; Claims Recon</button>
+  <button data-view="tc_liaison" class="only-trade">3. Salvages &amp; Liaison Desk</button>
+  <button data-view="tc_targets" class="only-trade">4. Trade Credit Targets</button>
+  <button data-view="tc_queue" class="only-trade">Commercial B2B Queue</button>
   <button data-view="audit">Audit trail</button>
-  <button data-view="hitl">HITL Approvals & Handovers<span class="nbadge" id="hitlCount">0</span></button>
-  <button data-view="training">Training & Tour</button>
+  <button data-view="training" class="only-retail">Training &amp; Tour</button>
   <div class="foot"><span class="who">Desigan Tharmen</span><button class="gear" id="gearBtn" title="Settings" aria-label="Settings">⚙</button></div>
 </nav>
 <main>
@@ -145,6 +212,33 @@ body.plugin-mode #pluginRoot{display:block}
   <button class="btn ghost sm" id="topSignBtn">Sign in</button>
   <a class="btn ghost" href="/docs/collectiq_demo_training.mp4" download>⬇ Download 2:30 MP4 Demo</a>
   <button class="btn" id="tourBtn">▶ 2:30 Live Demo & Agent Training</button>
+</div>
+<div class="desk-switcher" id="deskSwitcher" role="tablist" aria-label="Operating Desk Switcher">
+  <button type="button" class="desk-btn retail active" id="deskRetailBtn" data-desk="RETAIL_NCA">
+    <div>
+      <div class="dt">Desk 1 · Retail / Consumer (NCA)</div>
+      <div class="ds">s86 · s129 · s126B · Dialer · Pre-90d Anti-Roll · AODs</div>
+    </div>
+    <span class="dk" id="deskRetailCount">NCA Book</span>
+  </button>
+  <button type="button" class="desk-btn trade inactive" id="deskTradeBtn" data-desk="TRADE_CREDIT">
+    <div>
+      <div class="dt">Desk 2 · Trade Credit (B2B &amp; Insurer)</div>
+      <div class="ds">Underwriting SOP · Claims FX Recon · Salvages · R500k+ Liaison</div>
+    </div>
+    <span class="dk" id="deskTradeCount">B2B Book</span>
+  </button>
+  <button type="button" class="exec-toggle" id="execToggleBtn" aria-expanded="false">
+    <span>Executive Overview</span>
+    <span class="small muted" style="font-weight:500">Combined Books &amp; SHA-256</span>
+  </button>
+</div>
+<div class="exec-strip" id="execOverviewStrip">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div><b>Combined Executive Overview</b> <span class="small" style="color:#94a3b8">Unified Retail NCA + Trade Credit B2B telemetry on a single SHA-256 ledger</span></div>
+    <span class="pill" id="execAuditPill" style="background:rgba(16,185,129,.22);color:#6ee7b7">SHA-256 Chain Active</span>
+  </div>
+  <div class="exec-grid" id="execGrid"></div>
 </div>
 
 <section class="view active" id="overview">
@@ -250,6 +344,149 @@ body.plugin-mode #pluginRoot{display:block}
   <div id="hitlList" class="hitlgrid"></div>
 </section>
 
+<section class="view" id="retail_ops">
+  <h1>Predictive / Progressive Dialer &amp; Pre-90-Day Anti-Roll Tracing</h1>
+  <p class="lede">Desk 1 (Retail / Consumer NCA) live voice occupancy controls and early-intervention bureau tracing for 60–89 DPD low-contactability accounts before 90-day default roll.</p>
+  <div class="grid k4" id="dialerKpis"></div>
+  <div class="card" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div><h2 style="margin:0">Dialer Pacing Mode</h2><div class="small muted" id="dialerMeta">Mon–Sat 08:00–20:00 · Sundays &amp; SA public holidays blocked</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap" id="dialerModeBtns">
+        <button type="button" class="btn3d cobalt" data-dmode="PREVIEW">Preview</button>
+        <button type="button" class="btn3d emerald" data-dmode="PROGRESSIVE">Progressive</button>
+        <button type="button" class="btn3d violet" data-dmode="PREDICTIVE">Predictive</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <h2 style="margin:0">Pre-90-Day Anti-Roll Tracing Queue (60–89 DPD · Low Contactability)</h2>
+      <span class="pill amber" id="antiRollBadge">Loading…</span>
+    </div>
+    <table id="antiRollTbl"><thead><tr><th>Account</th><th>Customer</th><th>Product</th><th class="num">DPD</th><th class="num">Days to 90 Roll</th><th class="num">Arrears</th><th class="num">Contactability</th><th>Trace Status</th><th>Action</th></tr></thead><tbody></tbody></table>
+  </div>
+</section>
+
+<section class="view" id="retail_targets">
+  <h1>Retail NCA Targets, Commission &amp; Coaching</h1>
+  <p class="lede">Desk 1 agent recovery attainment, commission accelerator tracking, Senior Agent coaching, and daily accuracy verification sign-off.</p>
+  <div class="grid k4" id="retailTargetKpis"></div>
+  <div class="grid c2" style="margin-top:16px">
+    <div class="card"><h2>Senior Agent Coaching Queue</h2><div id="retailCoachTbl"></div></div>
+    <div class="card">
+      <h2>Consultant Daily Accuracy Sign-Off (NCA Desk)</h2>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <input type="text" id="rSignConsultant" placeholder="Consultant name (e.g. T. Mokoena)">
+        <input type="number" id="rSignAcc" value="98.6" step="0.1" min="50" max="100" placeholder="Accuracy %">
+        <textarea id="rSignNote" rows="2" placeholder="Coaching &amp; accuracy sign-off note"></textarea>
+        <button type="button" class="btn3d emerald" id="rSignSubmit">Record Daily Sign-Off (SHA-256)</button>
+      </div>
+      <div id="rSignList" style="margin-top:12px"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="tc_uw">
+  <div class="flow-bar" data-flow-active="1"></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+    <div>
+      <h1>Underwriting SOP &amp; Senior Escalation Gate</h1>
+      <p class="lede" style="margin-bottom:0">Human-led B2B buyer intake verification. Automatic Senior Underwriter escalation fires at ≥ R500,000, on financial/bureau exceptions, or NCA s4(1) boundary flags.</p>
+    </div>
+    <button type="button" class="btn3d violet" id="openUwIntakeBtn">+ New Buyer Intake Case</button>
+  </div>
+  <div class="grid k4" id="uwKpis" style="margin-bottom:16px"></div>
+  <div class="uw-grid">
+    <div id="uwCaseList"></div>
+    <div class="card" id="uwDetailPane"><p class="muted">Select a Trade Credit buyer case to review the 6-point Human Underwriting SOP.</p></div>
+  </div>
+</section>
+
+<section class="view" id="tc_mit">
+  <div class="flow-bar" data-flow-active="2"></div>
+  <h1>Pre-Claim Mitigation &amp; Import/Export FX Claims Recon</h1>
+  <p class="lede">Commercial courtesy call workflow, LOD + T+2 cadence, automatic Underwriting Limit Alert suspension on pre-claim entry, and FX/charges claims reconciliation.</p>
+  <div class="grid c32">
+    <div class="card">
+      <h2>Active Mitigation &amp; LOD + T+2 Cadence</h2>
+      <div id="tcMitList"></div>
+    </div>
+    <div class="card">
+      <h2>Import / Export FX &amp; Charges Claims Recon Calculator</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <label class="small" style="grid-column:span 2">Buyer Account<br><select id="fxAcc" style="width:100%"></select></label>
+        <label class="small">Trade Type<br><select id="fxType" style="width:100%"><option value="EXPORT">EXPORT</option><option value="IMPORT">IMPORT</option><option value="DOMESTIC">DOMESTIC</option></select></label>
+        <label class="small">Currency<br><select id="fxCur" style="width:100%"><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="ZAR">ZAR</option></select></label>
+        <label class="small">Invoice FX Amount<br><input type="number" id="fxAmt" value="48108.11" step="0.01" style="width:100%"></label>
+        <label class="small">FX Rate (to ZAR)<br><input type="number" id="fxRate" value="18.50" step="0.01" style="width:100%"></label>
+        <label class="small">Freight Charges (R)<br><input type="number" id="fxFreight" value="32400" style="width:100%"></label>
+        <label class="small">Customs Duties (R)<br><input type="number" id="fxDuties" value="14850" style="width:100%"></label>
+        <label class="small">Credit Notes (R)<br><input type="number" id="fxCredits" value="0" style="width:100%"></label>
+        <label class="small">Payments Received (R)<br><input type="number" id="fxPaid" value="0" style="width:100%"></label>
+        <label class="small">Insured Cover (%)<br><input type="number" id="fxInsPct" value="85" min="1" max="100" style="width:100%"></label>
+        <label class="small">Deductible (%)<br><input type="number" id="fxDedPct" value="0" min="0" max="50" style="width:100%"></label>
+      </div>
+      <button type="button" class="btn3d cobalt" id="fxCalcBtn" style="margin-top:10px;width:100%">Calculate &amp; Save Claims Recon (SHA-256)</button>
+      <div id="fxReconOut" style="margin-top:12px"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="tc_liaison">
+  <div class="flow-bar" data-flow-active="3"></div>
+  <h1>Salvages, Reserves &amp; Liaison Handovers</h1>
+  <p class="lede">Automatic commercial threshold routing: balances ≥ R500,000 route to the Attorney Liaison Desk; balances &lt; R500,000 route to the B-BBEE External DCA Liaison Desk. Settling releases reserves and moves suspended buyers to Underwriting Reinstatement Review.</p>
+  <div class="grid c2">
+    <div class="tc-desk-box att">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">R500k+ Attorney Liaison Desk</h2>
+        <span class="pill" style="background:#ede9fe;color:#5b21b6" id="attDeskCnt">0 files</span>
+      </div>
+      <div id="tcAttDesk"></div>
+    </div>
+    <div class="tc-desk-box dca">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">&lt; R500k B-BBEE External DCA Liaison Desk</h2>
+        <span class="pill" style="background:#cffafe;color:#0e7490" id="dcaDeskCnt">0 files</span>
+      </div>
+      <div id="tcDcaDesk"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>Reserve Adjustment &amp; Credit Limit Reinstatement Webhook Feed</h2>
+    <div id="tcWebhookFeed" class="small muted">Trigger a settlement, limit suspension, or reinstatement (with a webhook subscriber active) to inspect HMAC-SHA256 signed payloads.</div>
+  </div>
+</section>
+
+<section class="view" id="tc_targets">
+  <div class="flow-bar" data-flow-active="4"></div>
+  <h1>Trade Credit Targets, Verification &amp; Coaching</h1>
+  <p class="lede">B2B salvage recovery targets, LOD SLA discipline, consultant daily accuracy sign-off, and Senior Agent coaching.</p>
+  <div class="grid k4" id="tcTargetKpis"></div>
+  <div class="grid c2" style="margin-top:16px">
+    <div class="card"><h2>Trade Credit Coaching Queue</h2><div id="tcCoachTbl"></div></div>
+    <div class="card">
+      <h2>Consultant Daily Accuracy Sign-Off (Trade Credit)</h2>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <input type="text" id="tcSignConsultant" placeholder="Consultant name (e.g. N. Pillay)">
+        <input type="number" id="tcSignAcc" value="99.1" step="0.1" min="50" max="100" placeholder="Accuracy %">
+        <textarea id="tcSignNote" rows="2" placeholder="Daily recon, LOD &amp; salvage accuracy sign-off note"></textarea>
+        <button type="button" class="btn3d violet" id="tcSignSubmit">Record Daily Sign-Off (SHA-256)</button>
+      </div>
+      <div id="tcSignList" style="margin-top:12px"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="tc_queue">
+  <div class="flow-bar" data-flow-active="2"></div>
+  <h1>Commercial B2B Work Queue (Trade Credit)</h1>
+  <p class="lede">Commercial credit insurance buyers separated from consumer NCA noise. Automatic NCA Threshold Flags surface only for sole proprietors or small juristic buyers (&lt; R1m turnover &amp; &lt; R250k balance).</p>
+  <div class="filters"><input type="text" id="tcFQ" placeholder="Search buyer or account ID (e.g. TC-1003)" style="min-width:260px"></div>
+  <div class="card" style="padding:4px 8px"><table id="tcQt"><thead><tr>
+    <th>Account</th><th>Buyer</th><th>Stage</th><th class="num">Balance</th><th class="num">Arrears</th><th class="num">Reserve</th><th>Liaison Desk</th><th>Governance</th></tr></thead><tbody></tbody></table></div>
+</section>
+
 <section class="view" id="training">
   <h1>Training & Tour</h1>
   <p class="lede">A 2:30 guided tour of the live product, plus five South African collections scenarios scored by the same rules and guardrails that run in production.</p>
@@ -303,6 +540,27 @@ body.plugin-mode #pluginRoot{display:block}
     </div>
   </div>
 </div>
+<div class="modal-bg" id="uwIntakeModal">
+  <div class="modal">
+    <h2>New Trade Credit Buyer Underwriting Intake</h2>
+    <p class="small muted">Creates a B2B buyer case with the 6-item Human Underwriting SOP checklist and evaluates automatic Senior Underwriter escalation triggers.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <label class="small" style="grid-column:span 2">Buyer Legal Name<br><input type="text" id="uwNewName" placeholder="e.g. Vaal Industrial Bearings (Pty) Ltd" style="width:100%"></label>
+      <label class="small">Buyer Account ID (optional)<br><input type="text" id="uwNewAcc" placeholder="e.g. TC-1020" style="width:100%"></label>
+      <label class="small">Entity Type<br><select id="uwNewEnt" style="width:100%"><option value="JURISTIC_PERSON">Juristic Person (Pty Ltd / CC)</option><option value="SOLE_PROPRIETOR">Sole Proprietor</option></select></label>
+      <label class="small">Annual Turnover (R)<br><input type="number" id="uwNewTurn" value="18000000" style="width:100%"></label>
+      <label class="small">Requested Credit Limit (R)<br><input type="number" id="uwNewLim" value="650000" style="width:100%"></label>
+      <label class="small">Credit Terms<br><select id="uwNewTerms" style="width:100%"><option value="30">30 days</option><option value="60" selected>60 days</option><option value="90">90 days</option></select></label>
+      <label class="small">Insured Cover (%)<br><input type="number" id="uwNewIns" value="85" min="1" max="100" style="width:100%"></label>
+      <label class="small" style="grid-column:span 2">Initial Underwriter Notes<br><textarea id="uwNewNotes" rows="2" placeholder="Trading history, sector notes or security conditions…"></textarea></label>
+    </div>
+    <div id="uwNewErr" style="margin-top:8px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button type="button" class="btn ghost sm" id="uwNewCancel">Cancel</button>
+      <button type="button" class="btn3d violet" id="uwNewSubmit">Create Intake Case</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <div id="tourSpot"></div>
 <svg id="tourCursor" viewBox="0 0 24 24"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#fff" stroke="#10231d" stroke-width="1.6" stroke-linejoin="round"/></svg>
@@ -345,6 +603,8 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (b.dataset.view==='audit') loadAudit();
   if (b.dataset.view==='training') loadTraining();
   if (b.dataset.view==='hitl') loadHitl();
+  if (b.dataset.view==='retail_ops' || b.dataset.view==='retail_targets') loadRetailOps();
+  if (['tc_uw','tc_mit','tc_liaison','tc_targets','tc_queue'].includes(b.dataset.view)) loadTradeCreditDesk(b.dataset.view);
 });
 
 function hbars(rows, fmt, color='#1d8a6f'){
@@ -415,10 +675,27 @@ async function loadSummary(){
     '<p class="small muted">Green raises the chance of payment; red lowers it.</p>';
   // lab
   if (!policy0) { policy0 = S.policy; setSliders(policy0); }
+  // dual-desk badges & combined executive strip
+  if (S.desks) {
+    const dr = S.desks.RETAIL_NCA, dt = S.desks.TRADE_CREDIT, dc = S.desks.COMBINED;
+    if ($('#deskRetailCount')) $('#deskRetailCount').textContent = `${dr.accounts.toLocaleString('en-ZA')} NCA`;
+    if ($('#deskTradeCount')) $('#deskTradeCount').textContent = `${dt.active_buyers} B2B · ${dt.underwriting_escalated} UW Esc`;
+    if ($('#uwEscCount')) $('#uwEscCount').textContent = (dt.underwriting_escalated || 0) + (dt.underwriting_reinstatement || 0);
+    if ($('#execGrid')) {
+      $('#execGrid').innerHTML = [
+        ['Combined Exposure', Rm(dc.total_exposure_zar), `${dc.total_accounts.toLocaleString('en-ZA')} total active files`],
+        ['Retail NCA Book', Rm(dr.arrears), `${dr.accounts.toLocaleString('en-ZA')} accounts · ${dr.specialist} statutory routes`],
+        ['Trade Credit Book', Rm(dt.total_exposure_zar), `${dt.active_buyers} B2B buyers · ${dt.nca_threshold_flagged} NCA flag`],
+        ['Reserves & Salvages', Rm(dt.active_reserves_zar), `Salvage recovered: ${Rm(dt.salvage_recovered_zar)}`],
+        ['Underwriting Gate', `${dt.underwriting_escalated} Escalated`, `${dt.underwriting_suspended} Suspended · ${dt.underwriting_reinstatement} Reinstatement`],
+      ].map(([l,v,d]) => `<div class="exec-tile"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+    }
+    if ($('#execAuditPill')) $('#execAuditPill').textContent = `✓ SHA-256 Chain · ${dc.audit_records} records`;
+  }
 }
 
 async function loadQueue(){
-  const p = new URLSearchParams({team: $('#fTeam').value, bucket: $('#fBucket').value, q: $('#fQ').value, limit: 200});
+  const p = new URLSearchParams({desk: 'RETAIL_NCA', team: $('#fTeam').value, bucket: $('#fBucket').value, q: $('#fQ').value, limit: 200});
   const rows = await api('/api/queue?' + p);
   $('#qt tbody').innerHTML = rows.map(r => {
     const pill = r.hard_stop ? 'red' : ['legal','s129','dca'].includes(r.treatment) ? 'amber' : r.treatment==='monitor' ? 'grey' : '';
@@ -570,7 +847,7 @@ $('#publish').onclick = async () => {
   await loadSummary(); toast('Strategy published: work queue re-optimised');
 };
 
-const EV = {STRATEGY_PUBLISH:'', OUTCOME_RECORDED:'', POLICY_OVERRIDE:'amber', OVERRIDE_BLOCKED:'red', PORTFOLIO_UPLOADED:'', PORTFOLIO_RESET:'grey', AUTH_LOGIN:'grey', AUTH_LOGOUT:'grey', AUTH_DENIED:'red', PLUGIN_SYNC:'', WEBHOOK_REGISTERED:'grey', WEBHOOK_DELIVERED:'', COPILOT_CALL:'grey', SPECIALIST_ROUTE:'red', TRAINING_ATTEMPT:'grey', PTP_CREATED:'', FOLLOWUP_EXECUTED:'grey', AOD_DRAFTED:'amber', HANDOVER_DRAFTED:'amber', AOD_HITL_DECISION:'', HANDOVER_HITL_DECISION:''};
+const EV = {STRATEGY_PUBLISH:'', OUTCOME_RECORDED:'', POLICY_OVERRIDE:'amber', OVERRIDE_BLOCKED:'red', PORTFOLIO_UPLOADED:'', PORTFOLIO_RESET:'grey', AUTH_LOGIN:'grey', AUTH_LOGOUT:'grey', AUTH_DENIED:'red', PLUGIN_SYNC:'', WEBHOOK_REGISTERED:'grey', WEBHOOK_DELIVERED:'', COPILOT_CALL:'grey', SPECIALIST_ROUTE:'red', TRAINING_ATTEMPT:'grey', PTP_CREATED:'', FOLLOWUP_EXECUTED:'grey', AOD_DRAFTED:'amber', HANDOVER_DRAFTED:'amber', AOD_HITL_DECISION:'', HANDOVER_HITL_DECISION:'', UW_CASE_CREATED:'', UW_SOP_UPDATED:'grey', UW_ESCALATED:'amber', UW_DECISION_RECORDED:'', UW_LIMIT_SUSPENDED:'red', UW_LIMIT_REINSTATED:'', MITIGATION_STAGE_UPDATED:'amber', MITIGATION_SETTLED:'', CLAIMS_RECON_SAVED:'', LIAISON_HANDOVER_LOGGED:'amber', TRACING_ACTION_LOGGED:'grey', DIALER_SESSION_UPDATED:'grey', VERIFICATION_SIGNED_OFF:''};
 function auditDetail(r){
   const d = r.details || {};
   switch (r.event_type) {
@@ -589,6 +866,19 @@ function auditDetail(r){
     case 'PLUGIN_SYNC': return `${esc(d.source)} · ${d.account_count} accounts · sha256 ${esc((d.payload_sha256||'').slice(0,12))}…`;
     case 'WEBHOOK_REGISTERED': return `${esc(d.name)} (${esc(d.format)}) · ${(d.events||[]).map(esc).join(', ')}`;
     case 'WEBHOOK_DELIVERED': return `${esc(d.event_type)} (${esc(d.format)}) · ${esc(d.status)} · sha256 ${esc((d.payload_hash||'').slice(0,12))}…`;
+    case 'UW_CASE_CREATED': return `${esc(d.case_id)} · ${esc(d.buyer_name)} · req ${R(d.requested_limit_zar||0)} · ${esc(d.status)}`;
+    case 'UW_SOP_UPDATED': return `${esc(d.case_id)} · SOP ${d.sop_completion_pct}% verified · ${esc(d.status)}`;
+    case 'UW_ESCALATED': return `<b>ESCALATED</b> · ${esc(d.case_id)} · ${(d.reasons||[]).map(esc).join('; ')}`;
+    case 'UW_DECISION_RECORDED': return `<b>${esc(d.decision)}</b> · ${esc(d.case_id)} · limit ${R(d.approved_limit_zar||0)} · ${esc(d.status)}`;
+    case 'UW_LIMIT_SUSPENDED': return `<b>LIMIT SUSPENDED</b> · ${esc(d.case_id)} · ${esc(d.trigger || d.notes || 'Mitigation alert')}`;
+    case 'UW_LIMIT_REINSTATED': return `<b>LIMIT REINSTATED</b> · ${esc(d.case_id)} · ${R(d.approved_limit_zar||0)} · policyholder notified`;
+    case 'MITIGATION_STAGE_UPDATED': return `${esc(d.stage)} · ${esc(d.lod_cadence)} · reserve ${R(d.reserve_zar||0)}`;
+    case 'MITIGATION_SETTLED': return `Settled ${R(d.settlement_amount_zar||0)} · reserve ${R(d.previous_reserve_zar||0)} → ${R(d.new_reserve_zar||0)}`;
+    case 'CLAIMS_RECON_SAVED': return `${esc(d.trade_type)} (${esc(d.currency)} @ ${d.fx_rate}) · indemnity ${R(d.claimable_indemnity_zar||0)} · reserve ${R(d.recommended_reserve_zar||0)}`;
+    case 'LIAISON_HANDOVER_LOGGED': return `${esc(d.desk_label)} · ${esc(d.assigned_firm)} · balance ${R(d.balance||0)}`;
+    case 'TRACING_ACTION_LOGGED': return `${esc(d.status)} · DPD ${d.dpd} · arrears ${R(d.arrears||0)}`;
+    case 'DIALER_SESSION_UPDATED': return `Dialer pacing switched to ${esc(d.mode)}`;
+    case 'VERIFICATION_SIGNED_OFF': return `${esc(d.desk)} · ${esc(d.consultant)} (${d.accuracy_pct}% accuracy) · “${esc(d.coaching_note)}”`;
     case 'AUTH_LOGIN': case 'AUTH_LOGOUT': return `Role ${esc(d.role)}`;
     case 'AUTH_DENIED': return `<b>DENIED</b> · ${esc(d.action)} (${esc(d.reason || ('requires ' + (d.required||[]).join('/')))})`;
     default: return `${esc(d.outcome)}${d.amount ? ' ' + R(d.amount) : ''} (recommended ${TL[d.recommended] || esc(d.recommended)}) ${esc(d.note)}`;
@@ -766,6 +1056,7 @@ function tourFrame(){
   }
 }
 function startTour(){
+  switchDesk('RETAIL_NCA', 'overview');
   closeDrawer(); Object.assign(tour, {on:true, playing:true, t:0, idx:-1, last:0, busy:false});
   ['#tourSpot','#tourCap'].forEach(x => $(x).style.display = 'block'); $('#tourBar').style.display = 'flex';
   clearInterval(tour.timer); tour.timer = setInterval(tourFrame, 40);  // a timer, not rAF, so it keeps time in background tabs
@@ -948,6 +1239,9 @@ function applyRoleUI(){
   if ($('#sapDemoSyncBtn')) $('#sapDemoSyncBtn').disabled = AUTH.role === 'AUDITOR';
   if (document.querySelector('#hitl.active')) loadHitl();
   if (document.querySelector('#audit.active')) loadAudit();
+  if (document.querySelector('#tc_uw.active')) renderUwWorkbench();
+  if (document.querySelector('#tc_mit.active') || document.querySelector('#tc_liaison.active') || document.querySelector('#tc_targets.active')) loadTradeCreditDesk();
+  if (document.querySelector('#retail_ops.active') || document.querySelector('#retail_targets.active')) loadRetailOps();
 }
 
 $('#uploadBookBtn').onclick = () => { $('#uploadErr').innerHTML = ''; $('#uploadModal').classList.add('open'); };
@@ -1142,6 +1436,436 @@ async function renderPluginSidebar(accId){
     $('#pWrap').innerHTML = `<div class="small"><b>${esc(w.outcome_code)}</b> · ${esc(w.summary)}</div>`;
   };
 }
+
+// -------------------------------------------------- v1.3 Dual-Desk & Underwriting SOP
+let ACTIVE_DESK = 'RETAIL_NCA';
+let TC_DATA = null;
+let UW_SEL = null;
+
+function switchDesk(desk, targetView){
+  ACTIVE_DESK = desk === 'TRADE_CREDIT' ? 'TRADE_CREDIT' : 'RETAIL_NCA';
+  document.body.classList.toggle('desk-retail', ACTIVE_DESK === 'RETAIL_NCA');
+  document.body.classList.toggle('desk-trade', ACTIVE_DESK === 'TRADE_CREDIT');
+  $('#deskRetailBtn').classList.toggle('active', ACTIVE_DESK === 'RETAIL_NCA');
+  $('#deskRetailBtn').classList.toggle('inactive', ACTIVE_DESK !== 'RETAIL_NCA');
+  $('#deskTradeBtn').classList.toggle('active', ACTIVE_DESK === 'TRADE_CREDIT');
+  $('#deskTradeBtn').classList.toggle('inactive', ACTIVE_DESK !== 'TRADE_CREDIT');
+  $('#navDeskSub').textContent = ACTIVE_DESK === 'TRADE_CREDIT' ? 'Trade Credit · B2B & Insurer Desk' : 'Retail / Consumer · NCA Desk';
+  const view = targetView || (ACTIVE_DESK === 'TRADE_CREDIT' ? 'tc_uw' : 'overview');
+  const navBtn = document.querySelector(`nav button[data-view="${view}"]`);
+  if (navBtn) navBtn.click();
+}
+$('#deskRetailBtn').onclick = () => switchDesk('RETAIL_NCA', 'overview');
+$('#deskTradeBtn').onclick = () => switchDesk('TRADE_CREDIT', 'tc_uw');
+$('#execToggleBtn').onclick = () => {
+  const open = $('#execOverviewStrip').classList.toggle('open');
+  $('#execToggleBtn').classList.toggle('on', open);
+  $('#execToggleBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+};
+
+function renderFlowBars(lc){
+  const stages = [
+    {n:1, cls:'s1', view:'tc_uw', title:'1. Underwriting SOP', count:`${lc.stage_1_underwriting} buyer cases`},
+    {n:2, cls:'s2', view:'tc_mit', title:'2. Mitigation & Claims Recon', count:`${lc.stage_2_mitigation_claims} active files`},
+    {n:3, cls:'s3', view:'tc_liaison', title:'3. Salvages & Liaison Desk', count:`${lc.stage_3_salvages_liaison} placed / salvage`},
+    {n:4, cls:'s4', view:'tc_uw', title:'4. Reserve & Limit Reinstatement', count:`${lc.stage_4_reinstatement_reserves} ready / settled`},
+  ];
+  document.querySelectorAll('.flow-bar').forEach(bar => {
+    const cur = +(bar.dataset.flowActive || 1);
+    bar.innerHTML = stages.map(st => `<button type="button" class="flow-step ${st.cls} ${st.n===cur?'cur':''}" data-go="${st.view}">
+      <div class="fn">Stage ${st.n} ${st.n<4?'→':''}</div><div class="ft">${esc(st.title)}</div><div class="fc">${esc(st.count)}</div></button>`).join('');
+    bar.querySelectorAll('[data-go]').forEach(btn => btn.onclick = () => {
+      const nb = document.querySelector(`nav button[data-view="${btn.dataset.go}"]`);
+      if (nb) nb.click();
+    });
+  });
+}
+
+const UW_PILL = st => ({APPROVED_ACTIVE:'', CONDITIONAL_APPROVED:'', ESCALATED_SENIOR_UW:'amber', INTAKE_REVIEW:'grey', LIMIT_SUSPENDED:'red', REINSTATEMENT_REVIEW:'amber', DECLINED:'red'}[st] || 'grey');
+
+async function loadTradeCreditDesk(viewId){
+  TC_DATA = await api('/api/tradecredit/overview');
+  if (!TC_DATA || TC_DATA.error) return;
+  renderFlowBars(TC_DATA.lifecycle_counts);
+  renderUwWorkbench();
+  renderTcMitigation();
+  renderTcLiaison();
+  renderTcTargets();
+  if (viewId === 'tc_queue' || document.querySelector('#tc_queue.active')) loadTcQueue();
+  await loadSummary();
+}
+
+function uwDecisionPerm(c){
+  if (!AUTH.authenticated) return {canApprove:true, canEdit:true, msg:''};
+  if (AUTH.role === 'AUDITOR') return {canApprove:false, canEdit:false, msg:'Read-only AUDITOR session: Underwriting SOP edits and decisions are disabled.'};
+  if (AUTH.role === 'AGENT') return {canApprove:false, canEdit:true, msg:'AGENT role can complete SOP checklists and Escalate to Senior UW; Approve / Reinstate requires APPROVER role in ⚙ Settings.'};
+  const isEsc = !!(c.escalation_required || c.status === 'ESCALATED_SENIOR_UW');
+  if (isEsc && c.reviewed_by && AUTH.username && c.reviewed_by.toLowerCase() === AUTH.username.toLowerCase()) {
+    return {canApprove:false, canEdit:true, msg:`Maker-checker lock: ${AUTH.username} reviewed/escalated this case and cannot approve it. Switch to Approver 2 (manager.kagiso) in ⚙ Settings.`};
+  }
+  return {canApprove:true, canEdit:true, msg:''};
+}
+
+function renderUwWorkbench(){
+  if (!TC_DATA || !TC_DATA.underwriting) return;
+  const uw = TC_DATA.underwriting, s = uw.summary, cases = uw.cases || [], defs = uw.sop_definitions || [];
+  $('#uwKpis').innerHTML = [
+    ['Approved Active Exposure', Rm(s.total_approved_exposure_zar), `${s.approved_active} active · ${s.conditional_approved} conditional`],
+    ['Senior UW Escalation Queue', s.escalated_senior_uw, '≥ R500k, financial exception or NCA check'],
+    ['Limits Suspended (Mitigation)', s.limit_suspended, 'Auto-triggered by Pre-Claim / Claims'],
+    ['Awaiting Limit Reinstatement', s.reinstatement_review, 'Settled buyers ready for UW reinstatement'],
+  ].map(([l,v,d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d muted">${d}</div></div>`).join('');
+
+  if (!UW_SEL || !cases.some(c => c.case_id === UW_SEL)) UW_SEL = (cases.find(c => c.status === 'ESCALATED_SENIOR_UW') || cases[0] || {}).case_id;
+  $('#uwCaseList').innerHTML = cases.map(c => `
+    <div class="uw-case-card ${c.case_id===UW_SEL?'sel':''}" data-uw="${esc(c.case_id)}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+        <b>${esc(c.case_id)} · ${esc(c.account_id)}</b>
+        <span class="pill ${UW_PILL(c.status)}">${esc(c.status.replace(/_/g,' '))}</span>
+      </div>
+      <div style="font-weight:700;margin:4px 0">${esc(c.buyer_name)}</div>
+      <div class="small muted">Requested ${R(c.requested_limit_zar)} · Approved ${R(c.approved_limit_zar)} · ${c.credit_terms_days}d · ${c.insured_pct}% cover</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        ${c.escalation_required ? '<span class="uw-esc-glow">★ Senior UW Escalation Required</span>' : ''}
+        ${c.nca_boundary_flag ? '<span class="nca-flag-pill">⚠ NCA s4(1) Threshold Flag</span>' : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <div class="bar" style="flex:1"><i style="width:${c.sop_completion_pct}%;background:linear-gradient(90deg,#6d28d9,#06b6d4)"></i></div>
+        <span class="small muted">${c.sop_completion_pct}% SOP</span>
+      </div>
+    </div>`).join('');
+  document.querySelectorAll('[data-uw]').forEach(el => el.onclick = () => { UW_SEL = el.dataset.uw; renderUwWorkbench(); });
+
+  const c = cases.find(x => x.case_id === UW_SEL);
+  if (!c) { $('#uwDetailPane').innerHTML = '<p class="muted">No underwriting cases.</p>'; return; }
+  const perm = uwDecisionPerm(c);
+  const cl = c.sop_checklist || {};
+  $('#uwDetailPane').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+      <div>
+        <div class="small muted">${esc(c.case_id)} · Account ${esc(c.account_id)} · ${esc(c.entity_type.replace('_',' '))} · Turnover ${Rm(c.annual_turnover_zar)}</div>
+        <h2 style="font-size:18px;margin:2px 0 4px">${esc(c.buyer_name)}</h2>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        ${c.escalation_required ? '<span class="uw-esc-glow">★ Senior Underwriter Escalation Required</span>' : ''}
+        <span class="pill ${UW_PILL(c.status)}">${esc(c.status)}</span>
+      </div>
+    </div>
+    <div class="kv">
+      <div><span>Requested Limit</span><b>${R(c.requested_limit_zar)}</b></div>
+      <div><span>Approved Limit</span><b>${R(c.approved_limit_zar)}</b></div>
+      <div><span>Terms &amp; Cover</span>${c.credit_terms_days} days · ${c.insured_pct}% insured</div>
+      <div><span>SOP Completion</span>${c.verified_count} / ${c.total_sop_items} (${c.sop_completion_pct}%)</div>
+      <div><span>Reviewed By</span>${esc(c.reviewed_by || '—')}</div>
+      <div><span>Senior Approved By</span>${esc(c.escalated_approved_by || 'Pending')}</div>
+    </div>
+    ${(c.escalation_reasons && c.escalation_reasons.length) ? `<div class="sig" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b"><b>Escalation Triggers Active:</b><ul style="margin:4px 0 0;padding-left:18px">${c.escalation_reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>` : ''}
+    <h3 style="font-size:13.5px;margin:14px 0 8px">Human-Led Underwriting SOP Checklist (6 Verification Gates)</h3>
+    <div id="uwSopRows">
+      ${defs.map(item => {
+        const entry = cl[item.key] || {status:'INCOMPLETE', verified_by:'', note:''};
+        const st = entry.status || 'INCOMPLETE';
+        const rcls = st === 'VERIFIED' ? 'verified' : st === 'EXCEPTION' ? 'exception' : '';
+        return `<div class="sop-row ${rcls}">
+          <input type="checkbox" data-sop-chk="${esc(item.key)}" ${st==='VERIFIED'?'checked':''} ${perm.canEdit?'':'disabled'}>
+          <div><div style="font-size:13px;font-weight:600">${esc(item.label)} ${item.core?'<span class="pill grey" style="font-size:10px">Core Gate</span>':''}</div>
+            <div class="small muted">${entry.verified_by ? 'Checked by ' + esc(entry.verified_by) : 'Not yet human-verified'}${entry.note ? ' · ' + esc(entry.note) : ''}</div></div>
+          <select data-sop-sel="${esc(item.key)}" ${perm.canEdit?'':'disabled'} style="font-size:12px">
+            <option value="VERIFIED" ${st==='VERIFIED'?'selected':''}>VERIFIED</option>
+            <option value="INCOMPLETE" ${st==='INCOMPLETE'?'selected':''}>INCOMPLETE</option>
+            <option value="EXCEPTION" ${st==='EXCEPTION'?'selected':''}>EXCEPTION</option>
+          </select>
+        </div>`;
+      }).join('')}
+    </div>
+    <label class="small" style="display:block;margin-top:8px"><b>Human Underwriter Notes</b>
+      <textarea id="uwNotesBox" rows="3" ${perm.canEdit?'':'disabled'}>${esc(c.underwriter_notes || '')}</textarea></label>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button type="button" class="btn3d cobalt" id="uwSaveSopBtn" ${perm.canEdit?'':'disabled'}>Save SOP Checklist &amp; Re-Evaluate</button>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <h3 style="font-size:13.5px;margin:0 0 8px">Underwriter / Senior Underwriter Decision Gate</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <input type="number" id="uwDecLim" value="${Math.round(c.approved_limit_zar || c.requested_limit_zar)}" placeholder="Approved limit (R)" style="width:160px" ${perm.canEdit?'':'disabled'}>
+      <input type="text" id="uwDecNote" placeholder="Decision rationale / conditions (audit-logged)" style="flex:1;min-width:220px" ${perm.canEdit?'':'disabled'}>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn3d amber" data-uwdec="ESCALATE" ${perm.canEdit?'':'disabled'}>Escalate to Senior UW</button>
+      <button type="button" class="btn3d emerald" data-uwdec="APPROVE" ${perm.canApprove?'':'disabled'}>Approve Limit</button>
+      <button type="button" class="btn3d cobalt" data-uwdec="CONDITIONAL" ${perm.canApprove?'':'disabled'}>Conditional Approve</button>
+      <button type="button" class="btn3d crimson" data-uwdec="SUSPEND_LIMIT" ${perm.canEdit?'':'disabled'}>Suspend Limit</button>
+      <button type="button" class="btn3d violet" data-uwdec="REINSTATE_LIMIT" ${perm.canApprove?'':'disabled'}>Reinstate Credit Limit &amp; Notify Policyholder</button>
+    </div>
+    ${perm.msg ? `<div class="small" style="margin-top:8px;color:var(--amber);font-weight:600">${esc(perm.msg)}</div>` : ''}
+    <div id="uwActionOut" style="margin-top:8px"></div>`;
+
+  // Sync checkbox <-> dropdown
+  document.querySelectorAll('[data-sop-chk]').forEach(chk => chk.onchange = () => {
+    const sel = document.querySelector(`[data-sop-sel="${chk.dataset.sopChk}"]`);
+    if (sel) sel.value = chk.checked ? 'VERIFIED' : 'INCOMPLETE';
+  });
+  document.querySelectorAll('[data-sop-sel]').forEach(sel => sel.onchange = () => {
+    const chk = document.querySelector(`[data-sop-chk="${sel.dataset.sopSel}"]`);
+    if (chk) chk.checked = sel.value === 'VERIFIED';
+  });
+  $('#uwSaveSopBtn').onclick = async () => {
+    const checklist = {};
+    document.querySelectorAll('[data-sop-sel]').forEach(sel => { checklist[sel.dataset.sopSel] = sel.value; });
+    const r = await post(`/api/underwriting/cases/${encodeURIComponent(c.case_id)}/sop`, {
+      sop_checklist: checklist,
+      underwriter_notes: $('#uwNotesBox').value,
+    });
+    if (!r.ok) { $('#uwActionOut').innerHTML = `<div class="sig">${esc(r.data.error)}</div>`; return; }
+    toast(`SOP saved (${r.data.case.sop_completion_pct}% verified) · audit #${r.data.receipt.seq}`);
+    await loadTradeCreditDesk();
+  };
+  document.querySelectorAll('[data-uwdec]').forEach(btn => btn.onclick = async () => {
+    const dec = btn.dataset.uwdec;
+    const r = await post(`/api/underwriting/cases/${encodeURIComponent(c.case_id)}/decision`, {
+      decision: dec,
+      approved_limit_zar: +$('#uwDecLim').value || c.requested_limit_zar,
+      notes: $('#uwDecNote').value.trim() || `Recorded ${dec} from Underwriting workbench`,
+    });
+    if (!r.ok) { $('#uwActionOut').innerHTML = `<div class="sig">${esc(r.data.error)}</div>`; return; }
+    toast(`${dec.replace(/_/g,' ')} sealed · SHA-256 seq #${r.data.receipt.seq}`);
+    await loadTradeCreditDesk();
+  });
+}
+
+$('#openUwIntakeBtn').onclick = () => { $('#uwNewErr').innerHTML = ''; $('#uwIntakeModal').classList.add('open'); };
+$('#uwNewCancel').onclick = () => $('#uwIntakeModal').classList.remove('open');
+$('#uwNewSubmit').onclick = async () => {
+  $('#uwNewErr').innerHTML = '';
+  const r = await post('/api/underwriting/cases', {
+    buyer_name: $('#uwNewName').value.trim(),
+    account_id: $('#uwNewAcc').value.trim() || undefined,
+    entity_type: $('#uwNewEnt').value,
+    annual_turnover_zar: +$('#uwNewTurn').value,
+    requested_limit_zar: +$('#uwNewLim').value,
+    credit_terms_days: +$('#uwNewTerms').value,
+    insured_pct: +$('#uwNewIns').value,
+    underwriter_notes: $('#uwNewNotes').value.trim(),
+  });
+  if (!r.ok) { $('#uwNewErr').innerHTML = `<div class="sig">${esc(r.data.error)}</div>`; return; }
+  $('#uwIntakeModal').classList.remove('open');
+  UW_SEL = r.data.case.case_id;
+  toast(`Created ${r.data.case.case_id} (${r.data.case.status}) · audit #${r.data.receipt.seq}`);
+  await loadTradeCreditDesk();
+};
+
+function renderTcMitigation(){
+  if (!TC_DATA) return;
+  const ro = AUTH.role === 'AUDITOR';
+  const accs = TC_DATA.accounts || [];
+  $('#tcMitList').innerHTML = accs.map(a => `
+    <div class="wf" style="margin-bottom:10px">
+      <h3><span>${esc(a.account_id)} · ${esc(a.customer_name)}</span><span class="pill ${ST_CLS(a.lifecycle_stage)}">${esc(a.lifecycle_stage.replace(/_/g,' '))}</span></h3>
+      <div class="small muted">Balance ${R(a.balance)} · Arrears ${R(a.arrears)} · DPD ${a.dpd} · Reserve ${R(a.reserve_zar||0)} · ${esc(a.lod_cadence)}</div>
+      <div class="small" style="margin-top:4px">${esc(a.mitigation_status)}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <span class="pill grey">${esc(a.liaison_desk)}</span>
+        ${a.nca_threshold_flag ? `<span class="nca-flag-pill" title="${esc(a.nca_threshold_note)}">⚠ NCA s4(1) Threshold Flag</span>` : ''}
+        ${a.underwriting_case_id ? `<span class="pill">UW: ${esc(a.underwriting_case_id)}</span>` : ''}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="btn ghost sm" data-mit="COURTESY_CALL" data-acc="${esc(a.account_id)}" ${ro?'disabled':''}>Log Courtesy Call</button>
+        <button type="button" class="btn ghost sm" data-mit="LOD_T2_CADENCE" data-acc="${esc(a.account_id)}" ${ro?'disabled':''}>LOD + T+2</button>
+        <button type="button" class="btn3d amber" style="padding:4px 10px;font-size:11.5px" data-mit="MITIGATION_PRE_CLAIM" data-acc="${esc(a.account_id)}" ${ro?'disabled':''}>Pre-Claim (Suspend Limit)</button>
+        <button type="button" class="btn3d emerald" style="padding:4px 10px;font-size:11.5px" data-settle="${esc(a.account_id)}" ${ro?'disabled':''}>Settle &amp; Adjust Reserve</button>
+      </div>
+    </div>`).join('');
+
+  document.querySelectorAll('[data-mit]').forEach(btn => btn.onclick = async () => {
+    const acc = btn.dataset.acc, stage = btn.dataset.mit;
+    const r = await post(`/api/account/${encodeURIComponent(acc)}/mitigation/stage`, {stage, broken_promise: stage === 'MITIGATION_PRE_CLAIM'});
+    if (!r.ok) { toast(r.data.error || 'Update failed'); return; }
+    const susp = (r.data.suspended_cases || []).length;
+    toast(`${acc} → ${stage}${susp ? ' · UW Limit Suspended' : ''} · audit #${r.data.receipt.seq}`);
+    await loadTradeCreditDesk();
+  });
+  document.querySelectorAll('[data-settle]').forEach(btn => btn.onclick = async () => {
+    const acc = btn.dataset.settle;
+    const r = await post(`/api/account/${encodeURIComponent(acc)}/mitigation/settle`, {release_reserve: true});
+    if (!r.ok) { toast(r.data.error || 'Settle failed'); return; }
+    const mv = (r.data.reinstatement_cases || []).length;
+    toast(`Settled ${acc} · Reserve released ${R(r.data.reserve_released_zar)}${mv ? ' · Moved to UW Reinstatement Review!' : ''}`);
+    await loadTradeCreditDesk();
+  });
+
+  const sel = $('#fxAcc');
+  const prev = sel.value;
+  sel.innerHTML = accs.map(a => `<option value="${esc(a.account_id)}">${esc(a.account_id)} · ${esc(a.customer_name)} (${esc(a.currency||'ZAR')})</option>`).join('');
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+  else if (accs.some(a => a.account_id === 'TC-1005')) sel.value = 'TC-1005';
+  sel.onchange = () => {
+    const a = accs.find(x => x.account_id === sel.value);
+    if (!a) return;
+    $('#fxType').value = a.trade_type || 'DOMESTIC';
+    $('#fxCur').value = a.currency || 'ZAR';
+    $('#fxAmt').value = a.invoice_fx_amount || a.balance;
+    $('#fxRate').value = a.fx_rate || 1;
+    $('#fxFreight').value = a.freight_charges_zar || 0;
+    $('#fxDuties').value = a.duties_zar || 0;
+    $('#fxInsPct').value = a.insured_pct || 85;
+  };
+}
+
+$('#fxCalcBtn').onclick = async () => {
+  const r = await post('/api/tradecredit/claims-recon', {
+    account_id: $('#fxAcc').value,
+    trade_type: $('#fxType').value,
+    currency: $('#fxCur').value,
+    invoice_fx_amount: +$('#fxAmt').value,
+    fx_rate: +$('#fxRate').value,
+    freight_charges_zar: +$('#fxFreight').value,
+    duties_zar: +$('#fxDuties').value,
+    credit_notes_zar: +$('#fxCredits').value,
+    payments_received_zar: +$('#fxPaid').value,
+    insured_pct: +$('#fxInsPct').value,
+    deductible_pct: +$('#fxDedPct').value,
+  });
+  if (!r.ok) { $('#fxReconOut').innerHTML = `<div class="sig">${esc(r.data.error)}</div>`; return; }
+  const x = r.data.recon;
+  $('#fxReconOut').innerHTML = `<div class="card" style="background:#f5f3ff;border-color:#c4b5fd">
+    <div class="kv" style="margin:4px 0">
+      <div><span>Gross Invoice ZAR</span><b>${R(x.gross_invoice_zar)}</b></div>
+      <div><span>Net Commercial Debt</span><b>${R(x.net_commercial_debt_zar)}</b></div>
+      <div><span>Net Insurable Exposure</span><b>${R(x.net_insurable_exposure_zar)}</b></div>
+      <div><span>Claimable Indemnity</span><b style="color:#059669">${R(x.claimable_indemnity_zar)}</b></div>
+      <div><span>Policyholder Retention</span><b>${R(x.policyholder_retention_zar)}</b></div>
+      <div><span>Recommended Reserve</span><b style="color:#6d28d9">${R(x.recommended_reserve_zar)}</b></div>
+    </div>${receiptHtml(r.data.receipt)}</div>`;
+  toast(`Claims FX recon saved · audit #${r.data.receipt.seq}`);
+  await loadTradeCreditDesk();
+};
+
+async function renderTcLiaison(){
+  if (!TC_DATA) return;
+  const ro = AUTH.role === 'AUDITOR';
+  const att = TC_DATA.liaison_desks.attorney_500k_plus || [];
+  const dca = TC_DATA.liaison_desks.bbbee_dca_under_500k || [];
+  $('#attDeskCnt').textContent = `${att.length} files`;
+  $('#dcaDeskCnt').textContent = `${dca.length} files`;
+  const renderRows = (rows, firms) => rows.map(r => {
+    const tr = r.liaison_tracker;
+    return `<div class="wf" style="margin-bottom:10px">
+      <h3><span>${esc(r.account_id)} · ${esc(r.buyer_name)}</span><span class="pill ${ST_CLS(tr ? tr.status : r.lifecycle_stage)}">${esc(tr ? tr.status : r.lifecycle_stage)}</span></h3>
+      <div class="small muted">Balance ${R(r.balance)} · Reserve ${R(r.reserve_zar)} · Salvage ${R(r.salvage_recovered_zar)} · DPD ${r.dpd}</div>
+      ${tr ? `<div class="small" style="margin-top:4px"><b>External Tracker:</b> ${esc(tr.assigned_firm)} — ${esc(tr.last_update)}</div>` : '<div class="small muted" style="margin-top:4px">Not yet placed with external liaison panel.</div>'}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        <select data-lfirm="${esc(r.account_id)}" style="font-size:12px">${firms.map(f => `<option ${tr && tr.assigned_firm===f?'selected':''}>${esc(f)}</option>`).join('')}</select>
+        <button type="button" class="btn ghost sm" data-lplace="${esc(r.account_id)}" ${ro?'disabled':''}>Place / Update Tracker</button>
+        <button type="button" class="btn3d emerald" style="padding:4px 10px;font-size:11.5px" data-lsettle="${esc(r.account_id)}" ${ro?'disabled':''}>Settle Salvage &amp; Release Reserve</button>
+      </div>
+    </div>`;
+  }).join('');
+  $('#tcAttDesk').innerHTML = renderRows(att, TC_DATA.liaison_desks.panels.ATTORNEY_LIAISON_500K.firms);
+  $('#tcDcaDesk').innerHTML = renderRows(dca, TC_DATA.liaison_desks.panels.BBBEE_DCA_LIAISON.firms);
+  document.querySelectorAll('[data-lplace]').forEach(btn => btn.onclick = async () => {
+    const acc = btn.dataset.lplace, firm = document.querySelector(`[data-lfirm="${acc}"]`).value;
+    const r = await post('/api/tradecredit/liaison/handover', {account_id: acc, assigned_firm: firm});
+    if (!r.ok) { toast(r.data.error || 'Placement failed'); return; }
+    toast(`Placed ${acc} with ${firm} · audit #${r.data.receipt.seq}`);
+    await loadTradeCreditDesk();
+  });
+  document.querySelectorAll('[data-lsettle]').forEach(btn => btn.onclick = async () => {
+    const acc = btn.dataset.lsettle;
+    const r = await post(`/api/account/${encodeURIComponent(acc)}/mitigation/settle`, {release_reserve: true});
+    if (!r.ok) { toast(r.data.error || 'Settle failed'); return; }
+    toast(`Salvage settled · Reserve released ${R(r.data.reserve_released_zar)}`);
+    await loadTradeCreditDesk();
+  });
+  const dels = await api('/api/plugin/webhooks/deliveries?limit=8');
+  if (Array.isArray(dels) && dels.length) {
+    $('#tcWebhookFeed').innerHTML = dels.map(d => `<div class="wh-item"><b>${esc(d.event_type)}</b> · <span class="pill">${esc(d.format)}</span> · ${esc(d.status)} · <span class="mono">${esc(d.signature.slice(0,30))}…</span></div>`).join('');
+  }
+}
+
+function renderTcTargets(){
+  if (!TC_DATA) return;
+  const t = TC_DATA.targets_coaching;
+  $('#tcTargetKpis').innerHTML = [
+    ['Monthly Salvage Target', Rm(t.monthly_salvage_target_zar), `Achieved ${Rm(t.monthly_salvage_achieved_zar)}`],
+    ['Target Attainment', t.target_attainment_pct + '%', 'B2B Salvage & Pre-Claim Cure'],
+    ['LOD + T+2 SLA Discipline', t.lod_sla_compliance_pct + '%', 'Policyholder SLA benchmark 95%'],
+    ['Claims FX Recon Accuracy', t.recon_accuracy_pct + '%', 'Daily QA verification rate'],
+  ].map(([l,v,d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d muted">${d}</div></div>`).join('');
+  $('#tcCoachTbl').innerHTML = '<table><thead><tr><th>Consultant</th><th>Coaching Focus</th><th class="num">Accuracy</th><th>Senior Coach</th></tr></thead><tbody>' +
+    t.coaching_queue.map(r => `<tr><td><b>${esc(r.consultant)}</b></td><td class="small">${esc(r.focus)}</td><td class="num">${r.accuracy_pct}%</td><td class="small">${esc(r.coach)}</td></tr>`).join('') + '</tbody></table>';
+  $('#tcSignList').innerHTML = (t.daily_signoffs || []).slice().reverse().map(s => `<div class="wh-item"><b>${esc(s.consultant)}</b> · ${s.accuracy_pct}% · signed by ${esc(s.signed_by)}<div class="small muted">${esc(s.coaching_note)}</div></div>`).join('') || '<div class="small muted">No Trade Credit daily sign-offs yet.</div>';
+}
+
+async function loadTcQueue(){
+  const p = new URLSearchParams({desk: 'TRADE_CREDIT', q: ($('#tcFQ')?.value || ''), limit: 100});
+  const rows = await api('/api/queue?' + p);
+  $('#tcQt tbody').innerHTML = rows.map(r => `<tr class="click" data-id="${esc(r.account_id)}">
+    <td><b>${esc(r.account_id)}</b></td><td>${esc(r.customer_name)}<div class="small muted">${esc((r.entity_type||'').replace('_',' '))} · ${esc(r.trade_type||'DOMESTIC')} (${esc(r.currency||'ZAR')})</div></td>
+    <td><span class="pill ${ST_CLS(r.lifecycle_stage||'')}">${esc((r.lifecycle_stage||'').replace(/_/g,' '))}</span></td>
+    <td class="num">${R(r.balance)}</td><td class="num">${R(r.arrears)}</td><td class="num">${R(r.reserve_zar||0)}</td>
+    <td class="small">${esc(r.liaison_desk||'')}</td>
+    <td>${r.nca_threshold_flag ? '<span class="nca-flag-pill">⚠ NCA s4(1) Flag</span>' : '<span class="pill grey">Commercial B2B</span>'}</td></tr>`).join('');
+  document.querySelectorAll('#tcQt tr.click').forEach(tr => tr.onclick = () => openAccount(tr.dataset.id));
+}
+if ($('#tcFQ')) { let tcQT; $('#tcFQ').oninput = () => { clearTimeout(tcQT); tcQT = setTimeout(loadTcQueue, 200); }; }
+
+async function loadRetailOps(){
+  const ops = await api('/api/retail/ops');
+  if (!ops || ops.error) return;
+  const d = ops.dialer, ar = ops.anti_roll_tracing, t = ops.targets_coaching, ro = AUTH.role === 'AUDITOR';
+  $('#dialerKpis').innerHTML = [
+    ['Active Dialer Mode', d.mode, `Updated by ${d.updated_by}`],
+    ['Voice-Eligible Queue', d.voice_queue_count.toLocaleString('en-ZA'), 'Lawful NCA voice pool'],
+    ['Agent Occupancy', d.agent_occupancy_pct + '%', `RPC ${d.rpc_rate_pct}% · Abandon ${d.abandon_rate_pct}%`],
+    ['Pre-90d Anti-Roll Risk', ar.at_risk_count, `Arrears at risk ${Rm(ar.arrears_at_risk_zar)}`],
+  ].map(([l,v,sub]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d muted">${sub}</div></div>`).join('');
+  $('#antiRollBadge').textContent = `${ar.traced_count} / ${ar.at_risk_count} traced · ${Rm(ar.arrears_at_risk_zar)} at risk`;
+  $('#antiRollTbl tbody').innerHTML = (ar.candidates || []).map(c => `<tr>
+    <td><a href="#" data-open-acc="${esc(c.account_id)}">${esc(c.account_id)}</a></td><td>${esc(c.customer_name)}</td><td>${esc(c.product)}</td>
+    <td class="num">${c.dpd}</td><td class="num"><span class="pill ${c.days_to_90_roll<=7?'red':'amber'}">${c.days_to_90_roll}d</span></td>
+    <td class="num">${R(c.arrears)}</td><td class="num">${pct(c.contact_rate)}</td>
+    <td><span class="pill ${c.trace_status==='TRACE_DISPATCHED'?'':'amber'}">${esc(c.trace_status.replace(/_/g,' '))}</span></td>
+    <td><button type="button" class="btn ghost sm" data-trace="${esc(c.account_id)}" ${ro?'disabled':''}>Dispatch Trace</button></td></tr>`).join('');
+  document.querySelectorAll('[data-open-acc]').forEach(a => a.onclick = e => { e.preventDefault(); openAccount(a.dataset.openAcc); });
+  document.querySelectorAll('[data-trace]').forEach(btn => btn.onclick = async () => {
+    const r = await post('/api/retail/ops/action', {action:'trigger_trace', account_id: btn.dataset.trace});
+    if (!r.ok) { toast(r.data.error || 'Trace failed'); return; }
+    toast(`Bureau trace dispatched for ${btn.dataset.trace} · audit #${r.data.receipt.seq}`);
+    loadRetailOps();
+  });
+  document.querySelectorAll('[data-dmode]').forEach(btn => {
+    btn.disabled = ro;
+    btn.style.outline = btn.dataset.dmode === d.mode ? '3px solid #10231d' : 'none';
+    btn.onclick = async () => {
+      const r = await post('/api/retail/ops/action', {action:'set_dialer_mode', mode: btn.dataset.dmode});
+      if (!r.ok) { toast(r.data.error || 'Mode change failed'); return; }
+      toast(`Dialer switched to ${btn.dataset.dmode} · audit #${r.data.receipt.seq}`);
+      loadRetailOps();
+    };
+  });
+  $('#retailTargetKpis').innerHTML = [
+    ['Monthly Cash Target', Rm(t.monthly_cash_target_zar), `Collected ${Rm(t.monthly_cash_collected_zar)}`],
+    ['Target Attainment', t.target_attainment_pct + '%', t.commission_tier],
+    ['PTP Kept Rate', t.ptp_kept_rate_pct + '%', 'Payday-aligned arrangements'],
+    ['QA Conduct Score', t.qa_conduct_score_pct + '%', 'Zero statutory hard-stop breaches'],
+  ].map(([l,v,sub]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d muted">${sub}</div></div>`).join('');
+  $('#retailCoachTbl').innerHTML = '<table><thead><tr><th>Agent</th><th>Coaching Focus</th><th class="num">QA %</th><th>Senior Coach</th></tr></thead><tbody>' +
+    t.coaching_queue.map(r => `<tr><td><b>${esc(r.agent)}</b></td><td class="small">${esc(r.focus)}</td><td class="num">${r.qa_pct}%</td><td class="small">${esc(r.coach)}</td></tr>`).join('') + '</tbody></table>';
+  $('#rSignList').innerHTML = (t.daily_signoffs || []).slice().reverse().map(s => `<div class="wh-item"><b>${esc(s.consultant)}</b> · ${s.accuracy_pct}% · signed by ${esc(s.signed_by)}<div class="small muted">${esc(s.coaching_note)}</div></div>`).join('') || '<div class="small muted">No Retail daily sign-offs yet.</div>';
+}
+
+async function submitDailySignoff(desk, cSel, aSel, nSel){
+  const r = await post('/api/desk/verification/signoff', {
+    desk,
+    consultant: $(cSel).value.trim() || AUTH.display_name || 'Consultant',
+    accuracy_pct: +$(aSel).value || 98.5,
+    coaching_note: $(nSel).value.trim() || 'Daily accuracy verified.',
+  });
+  if (!r.ok) { toast(r.data.error || 'Sign-off failed'); return; }
+  toast(`Daily verification signed off · audit #${r.data.receipt.seq}`);
+  if (desk === 'TRADE_CREDIT') loadTradeCreditDesk(); else loadRetailOps();
+}
+$('#tcSignSubmit').onclick = () => submitDailySignoff('TRADE_CREDIT', '#tcSignConsultant', '#tcSignAcc', '#tcSignNote');
+$('#rSignSubmit').onclick = () => submitDailySignoff('RETAIL_NCA', '#rSignConsultant', '#rSignAcc', '#rSignNote');
 
 initAuth().then(() => {
   if (IS_PLUGIN_MODE) {

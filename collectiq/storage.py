@@ -131,6 +131,35 @@ class Storage:
                     timestamp_utc TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS idx_wh_del_ts ON webhook_deliveries(timestamp_utc DESC);
+
+                CREATE TABLE IF NOT EXISTS underwriting_cases (
+                    case_id                 TEXT PRIMARY KEY,
+                    buyer_name              TEXT NOT NULL,
+                    account_id              TEXT NOT NULL,
+                    entity_type             TEXT NOT NULL,
+                    annual_turnover_zar     REAL NOT NULL,
+                    requested_limit_zar     REAL NOT NULL,
+                    approved_limit_zar      REAL NOT NULL DEFAULT 0,
+                    credit_terms_days       INTEGER NOT NULL DEFAULT 30,
+                    insured_pct             REAL NOT NULL DEFAULT 85,
+                    sop_checklist_json      TEXT NOT NULL,
+                    underwriter_notes       TEXT NOT NULL DEFAULT '',
+                    escalation_required     INTEGER NOT NULL DEFAULT 0,
+                    escalation_reasons_json TEXT NOT NULL DEFAULT '[]',
+                    status                  TEXT NOT NULL,
+                    reviewed_by             TEXT NOT NULL DEFAULT '',
+                    escalated_approved_by   TEXT NOT NULL DEFAULT '',
+                    updated_at_utc          TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_uw_account ON underwriting_cases(account_id);
+                CREATE INDEX IF NOT EXISTS idx_uw_status  ON underwriting_cases(status);
+
+                CREATE TABLE IF NOT EXISTS trade_credit_accounts (
+                    account_id     TEXT PRIMARY KEY,
+                    status         TEXT NOT NULL,
+                    updated_at_utc TEXT NOT NULL,
+                    payload_json   TEXT NOT NULL
+                );
                 """
             )
 
@@ -406,6 +435,124 @@ class Storage:
                 }
             )
         return out
+
+    def save_underwriting_case(self, case: dict) -> None:
+        sop_json = json.dumps(case["sop_checklist"], default=str)
+        reasons_json = json.dumps(list(case.get("escalation_reasons") or []), default=str)
+        updated = case.get("updated_at_utc") or _utc_now()
+        with self._lock:
+            with self._conn:
+                self._conn.execute(
+                    """
+                    INSERT INTO underwriting_cases (
+                        case_id, buyer_name, account_id, entity_type, annual_turnover_zar,
+                        requested_limit_zar, approved_limit_zar, credit_terms_days, insured_pct,
+                        sop_checklist_json, underwriter_notes, escalation_required,
+                        escalation_reasons_json, status, reviewed_by, escalated_approved_by, updated_at_utc
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(case_id) DO UPDATE SET
+                        buyer_name=excluded.buyer_name,
+                        account_id=excluded.account_id,
+                        entity_type=excluded.entity_type,
+                        annual_turnover_zar=excluded.annual_turnover_zar,
+                        requested_limit_zar=excluded.requested_limit_zar,
+                        approved_limit_zar=excluded.approved_limit_zar,
+                        credit_terms_days=excluded.credit_terms_days,
+                        insured_pct=excluded.insured_pct,
+                        sop_checklist_json=excluded.sop_checklist_json,
+                        underwriter_notes=excluded.underwriter_notes,
+                        escalation_required=excluded.escalation_required,
+                        escalation_reasons_json=excluded.escalation_reasons_json,
+                        status=excluded.status,
+                        reviewed_by=excluded.reviewed_by,
+                        escalated_approved_by=excluded.escalated_approved_by,
+                        updated_at_utc=excluded.updated_at_utc
+                    """,
+                    (
+                        case["case_id"],
+                        case["buyer_name"],
+                        case["account_id"],
+                        case["entity_type"],
+                        float(case["annual_turnover_zar"]),
+                        float(case["requested_limit_zar"]),
+                        float(case.get("approved_limit_zar") or 0.0),
+                        int(case.get("credit_terms_days") or 30),
+                        float(case.get("insured_pct") or 85.0),
+                        sop_json,
+                        str(case.get("underwriter_notes") or ""),
+                        1 if case.get("escalation_required") else 0,
+                        reasons_json,
+                        case["status"],
+                        str(case.get("reviewed_by") or ""),
+                        str(case.get("escalated_approved_by") or ""),
+                        updated,
+                    ),
+                )
+
+    def _row_to_uw_case(self, r: sqlite3.Row) -> dict:
+        return {
+            "case_id": r["case_id"],
+            "buyer_name": r["buyer_name"],
+            "account_id": r["account_id"],
+            "entity_type": r["entity_type"],
+            "annual_turnover_zar": float(r["annual_turnover_zar"]),
+            "requested_limit_zar": float(r["requested_limit_zar"]),
+            "approved_limit_zar": float(r["approved_limit_zar"]),
+            "credit_terms_days": int(r["credit_terms_days"]),
+            "insured_pct": float(r["insured_pct"]),
+            "sop_checklist": json.loads(r["sop_checklist_json"]),
+            "underwriter_notes": r["underwriter_notes"],
+            "escalation_required": bool(r["escalation_required"]),
+            "escalation_reasons": json.loads(r["escalation_reasons_json"]),
+            "status": r["status"],
+            "reviewed_by": r["reviewed_by"],
+            "escalated_approved_by": r["escalated_approved_by"],
+            "updated_at_utc": r["updated_at_utc"],
+        }
+
+    def load_underwriting_cases(self) -> list[dict]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM underwriting_cases ORDER BY case_id ASC"
+            ).fetchall()
+        return [self._row_to_uw_case(r) for r in rows]
+
+    def get_underwriting_case(self, case_id: str) -> dict | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT * FROM underwriting_cases WHERE case_id = ?", (case_id,)
+            ).fetchone()
+        return self._row_to_uw_case(row) if row else None
+
+    def save_trade_account(self, account: dict) -> None:
+        payload = json.dumps(account, default=str)
+        updated = account.get("updated_at_utc") or _utc_now()
+        with self._lock:
+            with self._conn:
+                self._conn.execute(
+                    """
+                    INSERT INTO trade_credit_accounts (account_id, status, updated_at_utc, payload_json)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(account_id) DO UPDATE SET
+                        status=excluded.status,
+                        updated_at_utc=excluded.updated_at_utc,
+                        payload_json=excluded.payload_json
+                    """,
+                    (
+                        account["account_id"],
+                        str(account.get("lifecycle_stage") or "ACTIVE"),
+                        updated,
+                        payload,
+                    ),
+                )
+
+    def load_trade_accounts(self) -> list[dict]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT payload_json FROM trade_credit_accounts ORDER BY account_id ASC"
+            ).fetchall()
+        return [json.loads(r["payload_json"]) for r in rows]
 
     def close(self) -> None:
         with self._lock:
