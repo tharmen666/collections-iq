@@ -1,0 +1,25 @@
+# Persistence & runtime artefacts
+data/*.db*
+public/
+.vercel/
+.env
+.env.*
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Build & render scratch artefacts
+docs/build/
+
+# Temporary exported packs & CSV test artefacts
+AOD_*.html
+HANDOVER_*.html
+HANDOVER_*.csv
+CollectIQ_Audit_Integrity_Certificate.html
+template.csv
+*.tmp.csv
+*.tmp.html
+

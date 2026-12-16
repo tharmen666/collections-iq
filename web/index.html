@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CollectIQ: Collections & Recoveries Intelligence</title>
+<style>
+:root{--bg:#f5f6f4;--panel:#fff;--ink:#17201c;--muted:#5d6a64;--line:#e2e6e3;--brand:#0f5c4a;--brand-2:#1d8a6f;--soft:#e7f2ee;
+--amber:#b7791f;--amber-soft:#fdf3e1;--red:#b4342f;--red-soft:#fbe9e7;--blue:#2f5d8a;--grey:#9aa5a0}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+nav{background:#10231d;color:#cfe0d9;padding:20px 14px;position:sticky;top:0;height:100vh}
+nav .logo{font-weight:700;font-size:18px;color:#fff;margin:0 8px 2px}nav .sub{font-size:12px;color:#8fb0a4;margin:0 8px 24px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:9px 10px;border-radius:6px;font:inherit;cursor:pointer;margin-bottom:2px}
+nav button:hover{background:#1b362d}
+.nbadge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:#f5b83d;color:#10231d;font-size:11px;font-weight:700;text-align:center}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:10px 0 14px}.tabs button{font:inherit;border:0;background:none;padding:8px 12px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+.wf{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}.wf h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ms{display:grid;grid-template-columns:130px 120px 1fr;gap:8px;font-size:12px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.receipt{font-family:Consolas,monospace;font-size:11px;background:#f3f8f6;border:1px solid #cfe3db;border-radius:6px;padding:6px 8px;margin-top:8px;word-break:break-all}
+.hitlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px}nav button.active{background:#1d8a6f;color:#fff}
+nav .foot{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-top:1px solid #1f3a31;color:#cfe0d9;font-size:13px}
+nav .foot .gear{background:none;border:0;color:#cfe0d9;font-size:20px;cursor:pointer;width:auto;padding:2px 6px;margin:0}nav .foot .gear:hover{color:#fff;background:#1b362d}
+#settings{position:fixed;left:14px;bottom:64px;width:330px;max-height:84vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:14px 16px;z-index:65;display:none;font-size:13px}
+#settings div{margin:6px 0}#settings b{display:block;font-size:11px;color:var(--muted);font-weight:600}
+main{padding:24px 28px;max-width:1400px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 12px}.lede{color:var(--muted);margin:0 0 20px}
+.grid{display:grid;gap:16px}.k4{grid-template-columns:repeat(4,1fr)}.c2{grid-template-columns:1fr 1fr}.c32{grid-template-columns:3fr 2fr}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.kpi .l{color:var(--muted);font-size:12px}.kpi .v{font-size:24px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}.kpi .d{font-size:12px;margin-top:2px}
+.up{color:var(--brand-2)}.down{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}tr.click:hover{background:#f3f8f6;cursor:pointer}.num{text-align:right}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:var(--soft);color:var(--brand);white-space:nowrap}
+.pill.amber{background:var(--amber-soft);color:var(--amber)}.pill.red{background:var(--red-soft);color:var(--red)}.pill.grey{background:#eef0ef;color:#56605b}
+.bar{height:8px;background:#edf0ee;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand-2)}
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}select,input[type=text],input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.btn{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer}.btn.ghost{background:#fff;color:var(--brand)}
+.muted{color:var(--muted)}.small{font-size:12px}
+.drawer{position:fixed;top:0;right:0;width:min(640px,100%);height:100vh;background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.08);overflow:auto;padding:22px 24px;transform:translateX(100%);transition:transform .2s}
+.drawer.open{transform:none}.drawer .x{position:absolute;right:16px;top:14px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px;margin:12px 0 18px}.kv div span{display:block;font-size:11px;color:var(--muted)}
+.check{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}.check b{min-width:150px;font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none}.dot.pass{background:var(--brand-2)}.dot.warn{background:var(--amber)}.dot.fail{background:var(--red)}.dot.na{background:var(--grey)}
+.msg{background:var(--soft);border-radius:8px;padding:10px 12px;margin:8px 0}
+ol{margin:6px 0;padding-left:20px}ol li{margin:3px 0}
+.slider{display:grid;grid-template-columns:200px 1fr 70px;gap:10px;align-items:center;margin:10px 0}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.view{display:none}.view.active{display:block}
+.reason{display:grid;grid-template-columns:1fr 120px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.rb{height:8px;position:relative;background:#f0f2f1;border-radius:4px}.rb i{position:absolute;top:0;height:8px;border-radius:4px}
+.cop{border:1px solid #cfe3db;border-radius:10px;padding:14px 16px;margin-top:10px;background:#fbfdfc}
+.cop h3{font-size:13px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+.src{font-size:11px;color:var(--muted);font-weight:400}
+.tx{max-height:220px;overflow:auto;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.tx div{padding:6px 10px;border-radius:8px;max-width:85%;font-size:13px}.tx .customer{background:#eef0ef;align-self:flex-start}.tx .agent{background:var(--soft);align-self:flex-end}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.chip{font:inherit;font-size:12px;border:1px dashed #b9c8c1;background:#fff;border-radius:99px;padding:2px 10px;cursor:pointer;color:var(--muted)}
+.sig{background:var(--red-soft);color:var(--red);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}
+textarea{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;resize:vertical}
+.btn.sm{padding:4px 10px;font-size:12px}
+.topbar{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:-6px 0 14px}
+a.btn{text-decoration:none;display:inline-block}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;font-weight:600;font-size:13px;background:#eef0ef;color:#56605b;transition:all .3s}
+.badge.ok{background:#dff3ea;color:#0f5c4a;box-shadow:0 0 0 3px #bfe6d6}.badge.bad{background:var(--red-soft);color:var(--red);box-shadow:0 0 0 3px #f3c8c3}
+.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:11px;color:var(--muted)}
+.quote{border-left:3px solid var(--brand-2);padding:6px 12px;margin:10px 0;font-style:italic;background:#f7faf9}
+.opt{display:block;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;cursor:pointer}.opt:hover{background:#f7faf9}
+.opt input{margin-right:6px}
+#tourSpot{position:fixed;z-index:60;border:3px solid #f5b83d;border-radius:12px;box-shadow:0 0 0 9999px rgba(10,25,20,.38);pointer-events:none;transition:all .45s ease;display:none}
+#tourCursor{position:fixed;z-index:62;width:26px;height:26px;pointer-events:none;transition:left .8s ease,top .8s ease;display:none}
+#tourCap{position:fixed;z-index:63;left:50%;bottom:78px;transform:translateX(-50%);width:min(860px,92vw);background:#10231d;color:#fff;border-radius:12px;padding:12px 18px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:none}
+#tourCap .ch{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8fd3b8;margin-bottom:3px}#tourCap .tx{font-size:16px;line-height:1.4}
+#tourBar{position:fixed;z-index:63;left:0;right:0;bottom:0;background:#0b1a15;color:#cfe0d9;padding:10px 18px;display:none;align-items:center;gap:10px}
+#tourBar button{font:inherit;background:#1b362d;color:#fff;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;min-width:38px}
+#tourBar .track{flex:1;position:relative}#tourBar input[type=range]{width:100%;accent-color:#1d8a6f}
+#tourBar .marks{position:absolute;left:0;right:0;top:-12px;height:10px;font-size:9px;color:#7d9a8f}#tourBar .marks span{position:absolute;transform:translateX(-2px);white-space:nowrap}
+#tourBar .time{font-variant-numeric:tabular-nums;min-width:90px;text-align:right}
+.toast{z-index:70;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#10231d;color:#fff;padding:10px 16px;border-radius:8px;display:none}
+.modal-bg{position:fixed;inset:0;background:rgba(16,35,29,.45);z-index:80;display:none;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:12px;border:1px solid var(--line);padding:20px 22px;width:min(520px,94vw);max-height:90vh;overflow:auto;box-shadow:0 16px 40px rgba(0,0,0,.22)}
+.modal h2{margin:0 0 8px;font-size:16px}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.role-btn{font:inherit;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#f7faf9;cursor:pointer;text-align:left}
+.role-btn:hover{background:var(--soft)}
+.role-btn.on{border-color:var(--brand);background:var(--soft);color:var(--brand);font-weight:600}
+.btn:disabled{opacity:.48;cursor:not-allowed}
+#pluginRoot{display:none;max-width:420px;margin:0 auto;padding:12px 14px;background:var(--bg);min-height:100vh}
+body.plugin-mode .app,body.plugin-mode #settings,body.plugin-mode #drawer,body.plugin-mode #tourBar,body.plugin-mode #tourCap,body.plugin-mode #tourSpot,body.plugin-mode #tourCursor{display:none!important}
+body.plugin-mode #pluginRoot{display:block}
+.plug-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#10231d;color:#fff;padding:10px 12px;border-radius:10px;margin-bottom:10px}
+.plug-badges{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.wh-item{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:6px 0;background:#f8faf9;font-size:11px;word-break:break-all}
+@media(max-width:1000px){.k4,.c2,.c32{grid-template-columns:1fr}.app{grid-template-columns:1fr}nav{position:static;height:auto}nav .foot{display:none}}
+</style>
+</head>
+<body>
+<div id="pluginRoot" data-plugin-sidebar="true"></div>
+<div class="app">
+<nav>
+  <div class="logo">CollectIQ</div>
+  <div class="sub">Collections & Recoveries Intelligence</div>
+  <button data-view="overview" class="active">Portfolio overview</button>
+  <button data-view="queue">Agent work queue</button>
+  <button data-view="lab">Strategy lab</button>
+  <button data-view="compliance">Compliance & conduct</button>
+  <button data-view="model">Model health</button>
+  <button data-view="audit">Audit trail</button>
+  <button data-view="hitl">HITL Approvals & Handovers<span class="nbadge" id="hitlCount">0</span></button>
+  <button data-view="training">Training & Tour</button>
+  <div class="foot"><span class="who">Desigan Tharmen</span><button class="gear" id="gearBtn" title="Settings" aria-label="Settings">⚙</button></div>
+</nav>
+<main>
+<div id="settings"><div style="font-weight:700;font-size:14px">⚙ Settings</div>
+  <div><b>Pilot Demo Role Switcher</b><span id="setWho" class="small muted">Checking session…</span>
+    <div class="role-grid" id="roleSwitcher">
+      <button type="button" class="role-btn" data-demo="agent.thabo">Agent<br><span class="small muted">agent.thabo</span></button>
+      <button type="button" class="role-btn" data-demo="supervisor.lerato">Approver<br><span class="small muted">supervisor.lerato</span></button>
+      <button type="button" class="role-btn" data-demo="manager.kagiso">Approver 2<br><span class="small muted">manager.kagiso</span></button>
+      <button type="button" class="role-btn" data-demo="compliance.sipho">Auditor (RO)<br><span class="small muted">compliance.sipho</span></button>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn ghost sm" id="openLoginBtn">Sign in…</button><button type="button" class="btn ghost sm" id="logoutBtn">Sign out</button></div>
+  </div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
+  <div><b>Copilot mode</b><span id="genai">Offline rules copilot</span></div>
+  <div><b>Decisions as of</b><span id="asof"></span></div>
+  <div><b>Data</b><span id="dataSrc">Synthetic portfolio (prototype)</span></div>
+  <div><b>Contact window</b>Mon–Sat 08:00–20:00 · no Sundays or public holidays</div>
+  <div><label><input type="checkbox" id="setVoice"> Voiceover on by default in the tour</label></div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
+  <div><b>Plugin &amp; SAP Integration</b>
+    <div id="plugStatus" class="small muted">Clean-Core SAP FI-CA / FSCM connector ready</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+      <button type="button" class="btn sm" id="sapDemoSyncBtn">Run Sample SAP FI-CA Sync</button>
+      <button type="button" class="btn ghost sm" id="openPluginPreviewBtn">Open Fiori/CRM Plugin Preview</button>
+    </div>
+    <div style="margin-top:8px"><b>Signed Webhook Delivery Inspector</b>
+      <div id="whInspector" class="small muted">No webhook deliveries yet.</div>
+    </div>
+  </div>
+</div>
+<div class="topbar">
+  <span class="pill" id="roleBadge" style="margin-right:auto">Role: loading…</span>
+  <button class="btn ghost sm" id="topSignBtn">Sign in</button>
+  <a class="btn ghost" href="/docs/collectiq_demo_training.mp4" download>⬇ Download 2:30 MP4 Demo</a>
+  <button class="btn" id="tourBtn">▶ 2:30 Live Demo & Agent Training</button>
+</div>
+
+<section class="view active" id="overview">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <div>
+      <h1>Portfolio overview</h1>
+      <p class="lede">Every delinquent account scored, checked against conduct rules and given a next best action. Figures are expected 30-day outcomes.</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="pill grey" id="bookBadge">Synthetic book</span>
+      <button type="button" class="btn sm" id="uploadBookBtn">Upload CSV Book</button>
+      <a class="btn ghost sm" href="/api/portfolio/template.csv" download>Download CSV Template</a>
+      <button type="button" class="btn ghost sm" id="resetBookBtn">Reset Demo Book</button>
+    </div>
+  </div>
+  <div class="grid k4" id="kpis"></div>
+  <div class="grid c32" style="margin-top:16px">
+    <div class="card"><h2>AI strategy vs current bucket rules</h2><div id="cc"></div></div>
+    <div class="card"><h2>Work routed per team</h2><div id="teams"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Delinquency buckets</h2><div id="buckets"></div></div>
+</section>
+
+<section class="view" id="queue">
+  <h1>Agent work queue</h1>
+  <p class="lede">Ranked by expected value the action adds over doing nothing, with extra weight for accounts about to roll to the next bucket or nearing prescription.</p>
+  <div class="filters">
+    <select id="fTeam"><option value="">All teams</option></select>
+    <select id="fBucket"><option value="">All buckets</option></select>
+    <input type="text" id="fQ" placeholder="Search account or name">
+  </div>
+  <div class="card" style="padding:4px 8px"><table id="qt"><thead><tr>
+    <th>Account</th><th>Customer</th><th>Product</th><th class="num">Arrears</th><th class="num">DPD</th><th class="num">P(pay)</th><th>Next best action</th><th class="num">Value added</th><th>When</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="view" id="lab">
+  <h1>Strategy lab</h1>
+  <p class="lede">Change constraints and costs, compare the AI strategy against the bucket-based strategy on the same book, then publish. Every publish is written to the audit trail.</p>
+  <div class="grid c2">
+    <div class="card" id="labCard">
+      <h2>Constraints</h2>
+      <div class="slider"><label>Agent call capacity / day</label><input type="range" id="sCap" min="0" max="600" step="10"><b id="vCap"></b></div>
+      <div class="slider"><label>Contact cap (per 7 days)</label><input type="range" id="sContact" min="1" max="6" step="1"><b id="vContact"></b></div>
+      <div class="slider"><label>Max propensity for legal</label><input type="range" id="sLegalP" min="0.05" max="0.9" step="0.05"><b id="vLegalP"></b></div>
+      <div class="slider"><label>Cost per agent call (R)</label><input type="range" id="sCall" min="5" max="80" step="1"><b id="vCall"></b></div>
+      <div class="slider"><label>Legal handover cost (R)</label><input type="range" id="sLegal" min="500" max="8000" step="100"><b id="vLegal"></b></div>
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="btn ghost" id="reset">Reset</button><button class="btn" id="publish">Publish strategy</button></div>
+      <div id="labRoleNote" class="small muted" style="margin-top:6px"></div>
+    </div>
+    <div class="card"><h2>Simulated result</h2><div id="simOut" class="muted">Move a slider to run the simulation.</div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Treatment mix</h2><div id="mix"></div></div>
+</section>
+
+<section class="view" id="compliance">
+  <h1>Compliance & conduct</h1>
+  <p class="lede">Rules run before the model and cannot be overridden by it. Thresholds are configuration owned by Compliance.</p>
+  <div class="grid c2">
+    <div class="card"><h2>Removed from collections (specialist routing)</h2><div id="stops"></div></div>
+    <div class="card"><h2>Rule flags across the book</h2><div id="flags"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px" id="guardTable"><h2>Guardrails enforced</h2>
+    <table><tbody>
+      <tr><td><b>Debt review (NCA s86)</b></td><td>No direct collection or enforcement. Routed to the Debt Review Desk to deal with the debt counsellor.</td></tr>
+      <tr><td><b>s129 sequencing</b></td><td>Legal action only after an s129 notice and the configured minimum business days. The AI also holds back legal where the customer is likely to cure.</td></tr>
+      <tr><td><b>Prescription (NCA s126B)</b></td><td>3 years without payment or acknowledgement (30 years for mortgage bonds): collection stops and the account goes to Legal for confirmation. Accounts close to the limit are prioritised for contact.</td></tr>
+      <tr><td><b>Contact hours</b></td><td>Monday to Saturday 08:00–20:00, never on Sundays or public holidays (configurable). All outbound work is scheduled into a permitted slot.</td></tr>
+      <tr><td><b>Contact frequency</b></td><td>Outbound contact pauses once the weekly cap is reached.</td></tr>
+      <tr><td><b>Consent (POPIA)</b></td><td>SMS, WhatsApp and email used only where consent is on file; every message carries an opt-out.</td></tr>
+      <tr><td><b>Vulnerable customers</b></td><td>Declared hardship blocks s129 and legal and routes to Customer Assist for an affordable arrangement.</td></tr>
+      <tr><td><b>Deceased, sequestration, disputes</b></td><td>Collections stop and the case goes to Estates, Insolvency or Dispute Resolution.</td></tr>
+    </tbody></table>
+    <p class="small muted">Thresholds are illustrative and need sign-off by the bank's Legal & Compliance function.</p>
+  </div>
+</section>
+
+<section class="view" id="model">
+  <h1>Model health</h1>
+  <p class="lede">Propensity-to-pay model: probability the customer pays within 30 days. Monitored for accuracy, calibration and population drift.</p>
+  <div class="grid k4" id="mk"></div>
+  <div class="grid c2" style="margin-top:16px">
+    <div class="card"><h2>Calibration (hold-out set, by decile)</h2><div class="legend"><span><i style="background:#1d8a6f"></i>Predicted</span><span><i style="background:#2f5d8a"></i>Actual</span></div><div id="calib"></div></div>
+    <div class="card"><h2>Feature weights (standardised)</h2><div id="coef"></div></div>
+  </div>
+</section>
+
+<section class="view" id="audit">
+  <h1>Audit trail</h1>
+  <p class="lede">Every strategy publish, outcome, override, specialist route, copilot call and training attempt is a record in a SHA-256 hash chain. Each record's hash covers its contents and the previous record's hash, so any edit, deletion or reordering is detected.</p>
+  <div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+    <span class="badge" id="auditBadge">● Chain not yet verified</span>
+    <button class="btn" id="verifyBtn">Verify Integrity</button>
+    <a class="btn ghost" id="certBtn" href="/api/audit/certificate" target="_blank" download>Export Integrity Certificate</a>
+    <span class="small muted" id="auditHead"></span>
+  </div>
+  <div class="card" style="padding:4px 8px"><table id="at"><thead><tr><th class="num">Seq</th><th>Time (UTC)</th><th>Event</th><th>Actor</th><th>Account</th><th>Detail</th><th>Hash (prev → record)</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="view" id="hitl">
+  <h1>HITL Approvals & Handovers</h1>
+  <p class="lede">Hard human-in-the-loop gates. No Acknowledgment of Debt is issued and no account is released to a credit-insurer panel collector, external agency or panel attorney until a named supervisor, who is not the person who drafted it, re-runs the statutory gate and approves. Each decision is sealed in the SHA-256 audit chain.</p>
+  <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap"><button class="btn ghost" id="seedHitl">Prepare a demo escalation</button><span class="small muted" style="align-self:center">Creates an arrangement on a live account, runs follow-ups with two missed instalments, then drafts an AOD and a panel handover.</span></div>
+  <div id="hitlList" class="hitlgrid"></div>
+</section>
+
+<section class="view" id="training">
+  <h1>Training & Tour</h1>
+  <p class="lede">A 2:30 guided tour of the live product, plus five South African collections scenarios scored by the same rules and guardrails that run in production.</p>
+  <div class="grid c2">
+    <div class="card"><h2>Part A: 2:30 live demo</h2>
+      <p class="small">Auto-plays through the real screens with captions, a spotlight, a timeline you can scrub, 1x/1.5x speed and an optional voiceover (muted by default).</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="tourBtn2">▶ Start the 2:30 tour</button>
+      <a class="btn ghost" href="/docs/collectiq_demo_training.mp4" download>⬇ Download 2:30 MP4 Demo</a></div>
+      <video id="demoVideo" controls preload="metadata" style="width:100%;margin-top:12px;border-radius:8px;background:#0b1a15" src="/docs/collectiq_demo_training.mp4"></video>
+    </div>
+    <div class="card"><h2>Part B: agent & supervisor training</h2>
+      <div class="kpi"><div class="l">Your score (best attempt per scenario)</div><div class="v" id="trScore">0 / 500</div><div class="d muted" id="trDone">0 of 5 scenarios attempted</div></div>
+      <p class="small">For each call, choose the next best action and what you'd say, or write your own. Answers are scored instantly: <span class="pill">best</span> lawful and right for the customer, <span class="pill amber">acceptable</span> lawful but not the best treatment, <span class="pill red">blocked</span> breaks a statutory or conduct rule.</p>
+    </div>
+  </div>
+  <div id="scenarios" style="margin-top:16px"></div>
+</section>
+</main>
+</div>
+
+<aside class="drawer" id="drawer"><button class="x" id="close" aria-label="Close">×</button><div id="dBody"></div></aside>
+<div class="modal-bg" id="loginModal">
+  <div class="modal">
+    <h2>Sign in to CollectIQ</h2>
+    <p class="small muted">Role-based access control enforces maker-checker separation and read-only audit mode.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+      <label class="small">Username<br><input type="text" id="loginUser" placeholder="e.g. supervisor.lerato" style="width:100%"></label>
+      <label class="small">Password<br><input type="password" id="loginPass" placeholder="Password" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px"></label>
+    </div>
+    <div id="loginErr"></div>
+    <div class="small muted" style="margin-top:8px">Pilot demo credentials: <code>agent.thabo / agent123</code> (AGENT) · <code>supervisor.lerato / approver123</code> (APPROVER) · <code>manager.kagiso / manager123</code> (APPROVER) · <code>compliance.sipho / auditor123</code> (AUDITOR)</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button type="button" class="btn ghost sm" id="loginCancel">Cancel</button>
+      <button type="button" class="btn sm" id="loginSubmit">Sign in</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="uploadModal">
+  <div class="modal">
+    <h2>Upload CSV Portfolio Book</h2>
+    <p class="small muted">Upload a CSV matching the 25-column template. The rules-first compliance gate, propensity model, and NBA optimiser run immediately.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+      <label class="small">Choose CSV file<br><input type="file" id="csvFile" accept=".csv,text/csv"></label>
+      <label class="small">Or paste CSV text<br><textarea id="csvText" rows="6" placeholder="account_id,customer_name,product,balance,..."></textarea></label>
+      <label class="small"><input type="checkbox" id="maskPii" checked> Mask PII (POPIA pseudonymisation: keep initial + strip ID/phone/email)</label>
+    </div>
+    <div id="uploadErr" style="margin-top:8px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button type="button" class="btn ghost sm" id="uploadCancel">Cancel</button>
+      <button type="button" class="btn sm" id="uploadSubmit">Upload &amp; Score Book</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div id="tourSpot"></div>
+<svg id="tourCursor" viewBox="0 0 24 24"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#fff" stroke="#10231d" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<div id="tourCap"><div class="ch" id="tourCh"></div><div class="tx" id="tourTx"></div></div>
+<div id="tourBar">
+  <button id="tPlay" title="Play / pause">⏸</button><button id="tRestart" title="Restart">⟲</button><button id="tSpeed" title="Speed">1x</button>
+  <div class="track"><div class="marks" id="tMarks"></div><input type="range" id="tScrub" min="0" max="150" step="0.1" value="0"></div>
+  <span class="time" id="tTime">0:00 / 2:30</span><button id="tMute" title="Voiceover">🔇</button><button id="tClose" title="Close tour">✕</button>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const R = v => 'R ' + Math.round(v).toLocaleString('en-ZA');
+const Rm = v => Math.abs(v) >= 1e6 ? 'R ' + (v/1e6).toFixed(2) + 'm' : R(v);
+const pct = v => Math.round(v*100) + '%';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let AUTH = {authenticated:false, username:null, display_name:null, role:null, token:localStorage.getItem('collectiq_token') || null};
+const DEMO_CREDS = {'agent.thabo':'agent123','supervisor.lerato':'approver123','manager.kagiso':'manager123','compliance.sipho':'auditor123'};
+function authHeaders(json){
+  const h = {};
+  if (json) h['Content-Type'] = 'application/json';
+  if (AUTH.token) h['Authorization'] = 'Bearer ' + AUTH.token;
+  return h;
+}
+const api = (p, body) => fetch(p, body ? {method:'POST', headers:authHeaders(true), body:JSON.stringify(body)} : {headers:authHeaders(false)}).then(r => r.json());
+async function post(url, body){
+  const r = await fetch(url, {method:'POST', headers:authHeaders(true), body:JSON.stringify(body||{})});
+  return {ok:r.ok, status:r.status, data: await r.json()};
+}
+const when = s => s ? new Date(s).toLocaleString('en-ZA', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '—';
+const TL = {monitor:'Monitor',sms:'SMS',whatsapp:'WhatsApp',email:'Email',call:'Agent call',arrangement:'Arrangement',s129:'s129 notice',legal:'Legal',dca:'External agency',specialist:'Specialist'};
+let S, policy0;
+
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2500)}
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x===b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id===b.dataset.view));
+  if (b.dataset.view==='queue') loadQueue();
+  if (b.dataset.view==='audit') loadAudit();
+  if (b.dataset.view==='training') loadTraining();
+  if (b.dataset.view==='hitl') loadHitl();
+});
+
+function hbars(rows, fmt, color='#1d8a6f'){
+  const max = Math.max(...rows.map(r => r[1]), 1);
+  return '<table>' + rows.map(([k,v,extra]) => `<tr><td style="width:38%">${esc(k)}</td><td><div class="bar"><i style="width:${v/max*100}%;background:${color}"></i></div></td><td class="num" style="width:90px">${fmt(v)}</td>${extra!==undefined?`<td class="num small muted" style="width:80px">${extra}</td>`:''}</tr>`).join('') + '</table>';
+}
+
+function compare(champ, chall){
+  const rows = [['Expected collections', champ.collected, chall.collected, true], ['Cost to collect', champ.cost, chall.cost, false], ['Net collections', champ.net, chall.net, true]];
+  const max = Math.max(...rows.flatMap(r => [r[1], r[2]]));
+  return `<div class="legend"><span><i style="background:#9aa5a0"></i>Current bucket rules</span><span><i style="background:#1d8a6f"></i>AI next best action</span></div>` +
+    rows.map(([l,a,b,hi]) => { const d=b-a, good = hi ? d>=0 : d<=0;
+      return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${l}</span><span class="${good?'up':'down'} small">${d>=0?'+':'−'}${Rm(Math.abs(d))}</span></div>
+      <div class="bar" style="margin-top:4px;height:10px"><i style="width:${a/max*100}%;background:#9aa5a0"></i></div>
+      <div class="bar" style="margin-top:3px;height:10px"><i style="width:${b/max*100}%"></i></div>
+      <div class="small muted" style="display:flex;justify-content:space-between"><span>${Rm(a)}</span><span>${Rm(b)}</span></div></div>`}).join('') +
+    `<p class="small muted">Expected cures: ${champ.cures.toFixed(0)} → ${chall.cures.toFixed(0)} · Legal handovers: ${champ.legal_actions} → ${chall.legal_actions} · Agent calls: ${champ.calls} → ${chall.calls}</p>`;
+}
+
+async function loadSummary(){
+  S = await api('/api/summary');
+  $('#asof').textContent = when(S.as_of);
+  const k = S.kpis;
+  $('#kpis').innerHTML = [
+    ['Accounts in arrears', k.accounts.toLocaleString('en-ZA'), `${k.specialist} routed to specialist teams`],
+    ['Arrears outstanding', Rm(k.arrears), `Balance ${Rm(k.balance)}`],
+    ['Expected net collections', Rm(k.expected_net), 'Next 30 days, after treatment cost'],
+    ['Uplift vs current rules', (k.uplift_net>=0?'+':'') + Rm(k.uplift_net), `<span class="${k.uplift_pct>=0?'up':'down'}">${k.uplift_pct>=0?'+':''}${k.uplift_pct}% net</span>`],
+  ].map(([l,v,d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d muted">${d}</div></div>`).join('');
+  $('#cc').innerHTML = compare(S.strategy.champion, S.strategy.challenger);
+  $('#teams').innerHTML = hbars(Object.entries(S.teams).sort((a,b)=>b[1]-a[1]), v => v.toLocaleString('en-ZA'));
+  $('#buckets').innerHTML = '<table><thead><tr><th>Bucket (days past due)</th><th class="num">Accounts</th><th class="num">Arrears</th><th>Average P(pay in 30 days)</th></tr></thead><tbody>' +
+    Object.entries(S.buckets).map(([b,v]) => `<tr><td>${b}</td><td class="num">${v.accounts}</td><td class="num">${Rm(v.arrears)}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${v.avg_p*100}%"></i></div><span class="small" style="width:36px">${pct(v.avg_p)}</span></div></td></tr>`).join('') + '</tbody></table>';
+
+  const teamSel = $('#fTeam'), bSel = $('#fBucket');
+  const prevTeam = teamSel.value, prevBucket = bSel.value;
+  teamSel.innerHTML = '<option value="">All teams</option>';
+  Object.keys(S.teams).sort().forEach(t => teamSel.add(new Option(t, t)));
+  if ([...teamSel.options].some(o => o.value === prevTeam)) teamSel.value = prevTeam;
+  bSel.innerHTML = '<option value="">All buckets</option>';
+  Object.keys(S.buckets).forEach(b => bSel.add(new Option(b, b)));
+  if ([...bSel.options].some(o => o.value === prevBucket)) bSel.value = prevBucket;
+
+  if (S.portfolio) {
+    const pm = S.portfolio;
+    const label = pm.source === 'csv'
+      ? `CSV book: ${pm.filename || 'upload.csv'} (${pm.row_count} accounts${pm.mask_pii ? ', PII masked' : ''})`
+      : `Synthetic book (${pm.row_count.toLocaleString('en-ZA')} accounts)`;
+    if ($('#bookBadge')) { $('#bookBadge').textContent = label; $('#bookBadge').className = pm.source === 'csv' ? 'pill' : 'pill grey'; }
+    if ($('#dataSrc')) $('#dataSrc').textContent = label;
+  }
+  // compliance
+  const hs = Object.entries(S.compliance.hard_stops).sort((a,b)=>b[1]-a[1]);
+  $('#stops').innerHTML = hs.length ? hbars(hs, v=>v, '#b7791f') : '<p class="muted">None</p>';
+  $('#flags').innerHTML = hbars(Object.entries(S.compliance.flags).sort((a,b)=>b[1]-a[1]), v=>v, '#2f5d8a');
+  // model
+  const m = S.model;
+  const psiState = m.psi < 0.1 ? ['Stable','pill'] : m.psi < 0.25 ? ['Monitor','pill amber'] : ['Retrain','pill red'];
+  $('#mk').innerHTML = [['AUC (hold-out)', m.auc, `Gini ${m.gini}`], ['Population stability (PSI)', m.psi, `<span class="${psiState[1]}">${psiState[0]}</span>`],
+    ['Training rows', m.trained_on.toLocaleString('en-ZA'), `${m.tested_on.toLocaleString('en-ZA')} held out`], ['Model version', m.version, 'Logistic regression']]
+    .map(([l,v,d]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d muted">${d}</div></div>`).join('');
+  $('#calib').innerHTML = '<table>' + m.calibration.map(c => `<tr><td style="width:40px" class="small muted">D${c.bin}</td><td>
+    <div class="bar"><i style="width:${c.predicted*100}%"></i></div><div class="bar" style="margin-top:2px"><i style="width:${c.actual*100}%;background:#2f5d8a"></i></div></td>
+    <td class="num small" style="width:90px">${pct(c.predicted)} / ${pct(c.actual)}</td></tr>`).join('') + '</table>';
+  const cmax = Math.max(...m.coefficients.map(c => Math.abs(c.weight)));
+  $('#coef').innerHTML = m.coefficients.slice().sort((a,b)=>Math.abs(b.weight)-Math.abs(a.weight)).map(c => `<div class="reason"><span>${esc(c.feature)}</span>
+    <div class="rb"><i style="${c.weight>=0?'left:50%':'right:50%'};width:${Math.abs(c.weight)/cmax*50}%;background:${c.weight>=0?'#1d8a6f':'#b4342f'}"></i></div></div>`).join('') +
+    '<p class="small muted">Green raises the chance of payment; red lowers it.</p>';
+  // lab
+  if (!policy0) { policy0 = S.policy; setSliders(policy0); }
+}
+
+async function loadQueue(){
+  const p = new URLSearchParams({team: $('#fTeam').value, bucket: $('#fBucket').value, q: $('#fQ').value, limit: 200});
+  const rows = await api('/api/queue?' + p);
+  $('#qt tbody').innerHTML = rows.map(r => {
+    const pill = r.hard_stop ? 'red' : ['legal','s129','dca'].includes(r.treatment) ? 'amber' : r.treatment==='monitor' ? 'grey' : '';
+    const note = r.hard_stop ? r.hard_stop.reason : (r.notes||[])[0] || '';
+    return `<tr class="click" data-id="${r.account_id}"><td>${r.account_id}</td><td>${esc(r.customer_name)}</td><td>${r.product}</td>
+      <td class="num">${R(r.arrears)}</td><td class="num">${r.dpd}</td><td class="num">${pct(r.p_pay)}</td>
+      <td><span class="pill ${pill}">${esc(r.label)}</span>${note?`<div class="small muted">${esc(note)}</div>`:''}</td>
+      <td class="num">${r.hard_stop ? '—' : R(r.uplift)}</td><td class="small">${when(r.scheduled_for)}</td></tr>`}).join('');
+  document.querySelectorAll('#qt tr.click').forEach(tr => tr.onclick = () => openAccount(tr.dataset.id));
+}
+['#fTeam','#fBucket'].forEach(s => $(s).onchange = loadQueue);
+let qT; $('#fQ').oninput = () => { clearTimeout(qT); qT = setTimeout(loadQueue, 250); };
+
+async function openAccount(id){
+  const d = await api('/api/account/' + id), a = d.account, x = d.decision, as = d.assist;
+  const maxImp = Math.max(...x.reasons.map(r => Math.abs(r.impact)), 0.01);
+  const cands = (x.candidates||[]).map(c => `<tr><td>${esc(c.label)}${c.blocked_reason?`<div class="small muted">${esc(c.blocked_reason)}</div>`:''}</td>
+    <td class="num">${pct(c.p)}</td><td class="num">${R(c.cost)}</td><td class="num">${c.eligible ? R(c.value) : '<span class="pill red">blocked</span>'}</td></tr>`).join('');
+  $('#dBody').innerHTML = `
+    <div class="small muted">${a.account_id} · ${esc(a.product_name)} · ${a.segment}</div>
+    <h1>${esc(a.customer_name)}</h1>
+    <div class="tabs"><button class="on" data-tab="tabOv">Overview & copilot</button><button data-tab="tabWf">Arrangements, AOD & Handover</button></div>
+    <div id="tabOv">
+    <div class="kv">
+      <div><span>Balance</span>${R(a.balance)}</div><div><span>Arrears</span>${R(a.arrears)}</div><div><span>Days past due</span>${a.dpd}</div>
+      <div><span>Instalment / income</span>${pct(a.affordability)}</div><div><span>Payments (6 months)</span>${a.payments_6m}</div><div><span>Broken promises</span>${a.broken_ptp}</div>
+      <div><span>Contactability</span>${pct(a.contact_rate)}</div><div><span>Payday</span>Day ${a.salary_day}</div><div><span>Contacts (7 days)</span>${a.contacts_7d}</div>
+    </div>
+    <div class="card" style="background:var(--soft);border:0">
+      <div class="small muted">Next best action</div>
+      <div style="font-size:18px;font-weight:650">${esc(x.label)}</div>
+      <div class="small">${esc(x.team)} · ${x.scheduled_for ? 'Scheduled ' + when(x.scheduled_for) : 'No contact slot needed'} · P(pay) ${pct(x.p_pay)}</div>
+      ${(x.notes||[]).map(n => `<div class="small" style="margin-top:4px">• ${esc(n)}</div>`).join('')}
+    </div>
+    <h2 style="margin-top:20px">Why this score</h2>
+    ${x.reasons.map(r => `<div class="reason"><span>${esc(r.label)} <span class="small muted">${r.direction} likelihood</span></span>
+      <div class="rb"><i style="${r.impact>=0?'left:50%':'right:50%'};width:${Math.abs(r.impact)/maxImp*50}%;background:${r.impact>=0?'#1d8a6f':'#b4342f'}"></i></div></div>`).join('')}
+    <h2 style="margin-top:20px">Compliance checks</h2>
+    ${x.checks.map(c => `<div class="check"><span class="dot ${c.status}"></span><b>${esc(c.rule)}</b><span class="small">${esc(c.detail)}</span></div>`).join('')}
+    ${cands ? `<h2 style="margin-top:20px">Options considered</h2><table><thead><tr><th>Treatment</th><th class="num">P(pay)</th><th class="num">Cost</th><th class="num">Expected value</th></tr></thead><tbody>${cands}</tbody></table>` : ''}
+    <h2 style="margin-top:20px">Agent copilot <span class="src" id="copSrc"></span></h2>
+    <div class="cop"><h3>Pre-call brief <span class="src" id="briefSrc">loading…</span></h3><div id="brief" class="small muted">Preparing…</div></div>
+    ${as.message ? `<div class="cop"><h3>Customer message (${esc(as.channel)}) <button class="btn ghost sm" id="persBtn">Personalise with AI</button></h3>
+      <div class="msg" id="msgText">${esc(as.message)}</div><div class="small muted" id="msgMeta">Approved template</div></div>` : ''}
+    ${as.call_guide.length ? `<div class="cop"><h3>Call guide</h3><ol class="small">${as.call_guide.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+      <div class="small muted">Never: ${as.do_not.map(esc).join('; ')}.</div></div>` : ''}
+    ${x.treatment !== 'monitor' ? `<div class="cop"><h3>Live call assist <span class="src">customer words are redacted before they reach the model</span></h3>
+      <div class="tx" id="tx"><div class="small muted" style="background:none;padding:0">Type what the customer says; the copilot suggests your reply.</div></div>
+      <div class="chips">${["I lost my job last month and I'm struggling","I can pay R500 on Friday","I'm under debt review","This isn't my account, I never opened it","I'll pay it all on payday"].map(c=>`<button class="chip">${esc(c)}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px"><input type="text" id="utt" placeholder="Customer said…" style="flex:1"><button class="btn sm" id="sugBtn">Suggest reply</button></div>
+      <div id="sug"></div>
+      <div style="margin-top:10px"><textarea id="notes" rows="2" placeholder="Optional agent notes for the call record"></textarea>
+      <button class="btn ghost sm" id="wrapBtn" style="margin-top:6px">Wrap up call</button></div><div id="wrap"></div></div>` : ''}
+    <h2 style="margin-top:20px">Record outcome</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="oc"><option value="PTP">Promise to pay</option><option value="PAID">Paid</option><option value="RPC_NO_PTP">Spoke, no promise</option>
+      <option value="NO_CONTACT">No contact</option><option value="HARDSHIP">Hardship declared</option><option value="DISPUTE">Dispute raised</option><option value="OVERRIDE">Override recommendation</option></select>
+      <input type="number" id="oa" placeholder="Amount (R)" style="width:120px"><input type="text" id="on" placeholder="Note" style="flex:1">
+      <button class="btn" id="osave" ${AUTH.role==='AUDITOR'?'disabled':''}>Save</button></div>
+    <div id="ocErr">${AUTH.role==='AUDITOR'?'<div class="small muted" style="margin-top:4px">Read-only AUDITOR session: outcome mutations disabled.</div>':''}</div>
+    <div id="hist" class="small muted" style="margin-top:10px">${d.history.map(h => `#${h.seq} ${when(h.timestamp_utc)}: ${h.details.outcome}${h.details.amount?' '+R(h.details.amount):''} ${esc(h.details.note)}`).join('<br>')}</div></div>
+    <div id="tabWf" style="display:none"></div>`;
+  document.querySelectorAll('#dBody .tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab, id));
+  initCopilot(id);
+  $('#osave').onclick = async () => {
+    $('#ocErr').innerHTML = '';
+    const r = await post(`/api/account/${id}/outcome`, {outcome: $('#oc').value, amount: +$('#oa').value || null, note: $('#on').value});
+    if (!r.ok) { $('#ocErr').innerHTML = r.data.blocked ? blockedHtml(r.data) : `<div class="sig">${esc(r.data.error)}</div>`; return; }
+    toast('Outcome recorded in audit trail'); openAccount(id);
+  };
+  $('#drawer').classList.add('open');
+}
+let TX = [];
+const OUTL = {PTP:'Promise to pay',PAID:'Paid',RPC_NO_PTP:'Spoke, no promise',NO_CONTACT:'No contact',DISPUTE:'Dispute',HARDSHIP:'Hardship',NONE:'No collection outcome'};
+const srcTxt = s => s === 'claude' ? 'LLM' : esc(s);
+function renderTx(){ $('#tx').innerHTML = TX.map(t => `<div class="${t.role}">${esc(t.text)}</div>`).join(''); $('#tx').scrollTop = 1e6; }
+function guardTxt(g){ return g && !g.passed ? `<div class="sig"><b>Guardrail:</b> ${g.violations.map(esc).join('; ')}. Safe wording shown instead.</div>` : ''; }
+async function initCopilot(id){
+  TX = [];
+  api(`/api/account/${id}/copilot/brief`, {}).then(b => {
+    $('#briefSrc').textContent = 'by ' + (b.source === 'claude' ? 'LLM' : b.source);
+    $('#brief').innerHTML = `<div style="color:var(--ink);font-weight:600;margin-bottom:4px">${esc(b.headline)}</div><ul style="margin:4px 0;padding-left:18px">${b.talking_points.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>` +
+      (b.watch_outs.length ? `<div style="margin-top:6px"><b class="small">Watch out</b><ul style="margin:2px 0;padding-left:18px;color:var(--amber)">${b.watch_outs.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>` : '') + guardTxt(b.guardrail);
+  });
+  if ($('#persBtn')) $('#persBtn').onclick = async () => {
+    $('#persBtn').disabled = true; $('#msgMeta').textContent = 'Generating…';
+    const m = await api(`/api/account/${id}/copilot/message`, {});
+    $('#msgText').textContent = m.message; $('#persBtn').disabled = false;
+    $('#msgMeta').innerHTML = `Source: ${srcTxt(m.source)} · guardrail ${m.guardrail.passed ? 'passed' : 'failed'}` + guardTxt(m.guardrail);
+  };
+  if (!$('#sugBtn')) return;
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => { $('#utt').value = c.textContent; $('#sugBtn').click(); });
+  $('#utt').onkeydown = e => { if (e.key === 'Enter') $('#sugBtn').click(); };
+  $('#sugBtn').onclick = async () => {
+    const u = $('#utt').value.trim(); if (!u) return;
+    $('#sugBtn').disabled = true; $('#sug').innerHTML = '<div class="small muted">Thinking…</div>';
+    const r = await api(`/api/account/${id}/copilot/suggest`, {transcript: TX, utterance: u});
+    TX.push({role:'customer', text:u}); renderTx(); $('#utt').value = ''; $('#sugBtn').disabled = false;
+    $('#sug').innerHTML = `<div class="cop" style="background:#fff">
+      <h3><span>Intent: <span class="pill ${r.signals.length?'red':''}">${esc(r.intent.replace('_',' '))}</span></span><span class="src">${srcTxt(r.source)}</span></h3>
+      ${r.signals.map(s => `<div class="sig"><b>${esc(s.signal.replace('_',' '))}:</b> ${esc(s.action)}</div>`).join('')}
+      <div class="msg" id="sayText">${esc(r.suggested_reply)}</div>
+      <div class="small"><b>Next step:</b> ${esc(r.next_step)}</div>
+      ${r.ptp_amount ? `<div class="small"><b>Promise:</b> ${R(r.ptp_amount)}${r.ptp_date ? ' on ' + esc(r.ptp_date) : ''}</div>` : ''}
+      ${guardTxt(r.guardrail)}
+      <button class="btn sm" id="sayBtn" style="margin-top:6px">Say this</button></div>`;
+    $('#sayBtn').onclick = () => { TX.push({role:'agent', text:r.suggested_reply}); renderTx(); $('#sug').innerHTML = ''; $('#utt').focus(); };
+  };
+  $('#wrapBtn').onclick = async () => {
+    $('#wrapBtn').disabled = true;
+    const w = await api(`/api/account/${id}/copilot/wrapup`, {transcript: TX, notes: $('#notes').value});
+    $('#wrapBtn').disabled = false;
+    $('#wrap').innerHTML = `<div class="cop" style="background:#fff"><h3>Call record <span class="src">${srcTxt(w.source)}</span></h3>
+      <div class="small">${esc(w.summary)}</div>
+      <div class="small" style="margin-top:4px"><b>Outcome:</b> ${OUTL[w.outcome_code]||w.outcome_code}${w.ptp_amount?` · ${R(w.ptp_amount)}`:''}${w.ptp_date?` on ${esc(w.ptp_date)}`:''} · <b>Sentiment:</b> ${esc(w.sentiment)}</div>
+      ${w.vulnerability.length ? `<div class="sig">Vulnerability: ${w.vulnerability.map(v=>esc(v.replace('_',' '))).join(', ')}</div>` : ''}
+      <div class="small"><b>Follow-up:</b> ${esc(w.follow_up)}</div>
+      <button class="btn sm" id="applyWrap" style="margin-top:6px">Fill outcome form</button></div>`;
+    $('#applyWrap').onclick = () => {
+      if (w.outcome_code !== 'NONE') $('#oc').value = w.outcome_code;
+      $('#oa').value = w.ptp_amount || ''; $('#on').value = w.summary.slice(0, 300); $('#oc').scrollIntoView({behavior:'smooth'});
+    };
+  };
+}
+$('#close').onclick = () => $('#drawer').classList.remove('open');
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#drawer').classList.remove('open'); });
+
+const SL = [['#sCap','#vCap','call_capacity',v=>v],['#sContact','#vContact','contact_cap_7d',v=>v],['#sLegalP','#vLegalP','legal_max_propensity',v=>pct(v)],['#sCall','#vCall','call_cost',v=>'R'+v],['#sLegal','#vLegal','legal_cost',v=>'R'+v]];
+function setSliders(p){ SL.forEach(([s,v,k,f]) => { $(s).value = p[k]; $(v).textContent = f(p[k]); }); }
+function currentPolicy(){
+  return {call_capacity:+$('#sCap').value, contact_cap_7d:+$('#sContact').value, legal_max_propensity:+$('#sLegalP').value, cost:{call:+$('#sCall').value, legal:+$('#sLegal').value}};
+}
+let simT;
+async function runSim(){
+  const r = await api('/api/simulate', currentPolicy());
+  $('#simOut').innerHTML = compare(r.champion, r.challenger) + `<div class="kpi" style="margin-top:10px"><div class="l">Net uplift of AI strategy</div><div class="v ${r.uplift.net>=0?'up':'down'}">${r.uplift.net>=0?'+':'−'}${Rm(Math.abs(r.uplift.net))} (${r.uplift.net_pct}%)</div></div>`;
+  const keys = [...new Set([...Object.keys(r.champion.mix), ...Object.keys(r.challenger.mix)])];
+  const max = Math.max(...keys.flatMap(k => [r.champion.mix[k]||0, r.challenger.mix[k]||0]));
+  $('#mix').innerHTML = `<div class="legend"><span><i style="background:#9aa5a0"></i>Current bucket rules</span><span><i style="background:#1d8a6f"></i>AI next best action</span></div><table>` +
+    keys.sort((a,b)=>(r.challenger.mix[b]||0)-(r.challenger.mix[a]||0)).map(k => `<tr><td style="width:160px">${TL[k]||k}</td><td>
+    <div class="bar"><i style="width:${(r.champion.mix[k]||0)/max*100}%;background:#9aa5a0"></i></div><div class="bar" style="margin-top:2px"><i style="width:${(r.challenger.mix[k]||0)/max*100}%"></i></div></td>
+    <td class="num small" style="width:90px">${r.champion.mix[k]||0} → ${r.challenger.mix[k]||0}</td></tr>`).join('') + '</table>';
+}
+SL.forEach(([s,v,k,f]) => $(s).oninput = () => { $(v).textContent = f(+$(s).value); clearTimeout(simT); simT = setTimeout(runSim, 200); });
+$('#reset').onclick = () => { setSliders(policy0); runSim(); };
+$('#publish').onclick = async () => {
+  const r = await post('/api/strategy/publish', {policy: currentPolicy(), note: 'Published from strategy lab'});
+  if (!r.ok) { toast(r.data.error || 'Publish blocked'); return; }
+  await loadSummary(); toast('Strategy published: work queue re-optimised');
+};
+
+const EV = {STRATEGY_PUBLISH:'', OUTCOME_RECORDED:'', POLICY_OVERRIDE:'amber', OVERRIDE_BLOCKED:'red', PORTFOLIO_UPLOADED:'', PORTFOLIO_RESET:'grey', AUTH_LOGIN:'grey', AUTH_LOGOUT:'grey', AUTH_DENIED:'red', PLUGIN_SYNC:'', WEBHOOK_REGISTERED:'grey', WEBHOOK_DELIVERED:'', COPILOT_CALL:'grey', SPECIALIST_ROUTE:'red', TRAINING_ATTEMPT:'grey', PTP_CREATED:'', FOLLOWUP_EXECUTED:'grey', AOD_DRAFTED:'amber', HANDOVER_DRAFTED:'amber', AOD_HITL_DECISION:'', HANDOVER_HITL_DECISION:''};
+function auditDetail(r){
+  const d = r.details || {};
+  switch (r.event_type) {
+    case 'STRATEGY_PUBLISH': return `${esc(d.note)} · capacity ${d.policy.call_capacity}, contact cap ${d.policy.contact_cap_7d}, legal ≤ ${pct(d.policy.legal_max_propensity)} · expected net ${Rm(d.expected_net)}`;
+    case 'SPECIALIST_ROUTE': return `${esc(d.reason)} → ${esc(d.team)}`;
+    case 'COPILOT_CALL': return `${esc(d.feature)} · ${esc(d.source)}${d.delivery_path ? ' · ' + esc(d.delivery_path) : ''}${d.signals && d.signals.length ? ' · signals: ' + d.signals.map(esc).join(', ') : ''}${d.blocked_rules && d.blocked_rules.length ? ' · <b>rules:</b> ' + d.blocked_rules.map(esc).join(', ') : ''}${d.guardrail_violations && d.guardrail_violations.length ? ' · <b>blocked:</b> ' + d.guardrail_violations.map(esc).join('; ') : ''}`;
+    case 'PTP_CREATED': return `${d.instalments} × ${R(d.amount)} ${esc(d.frequency)} · first debit ${esc(d.first_debit)} · ${d.milestones} follow-ups scheduled`;
+    case 'FOLLOWUP_EXECUTED': return `${esc(d.milestone)} #${d.instalment} · ${esc(d.status)} · state ${esc(d.state)}`;
+    case 'AOD_DRAFTED': return `${esc(d.reference)} · ${R(d.monthly)} × ${d.term_months} months · ${esc(d.status)}`;
+    case 'HANDOVER_DRAFTED': return `${esc(d.reference)} · ${esc(d.panel_type)} · ${esc(d.status)}`;
+    case 'AOD_HITL_DECISION': case 'HANDOVER_HITL_DECISION': return `<b>${esc(d.decision)}</b> · ${esc(d.reference)}${d.panel_type ? ' · ' + esc(d.panel_type) : ''} · ${esc(d.status)} · “${esc(d.notes)}”`;
+    case 'TRAINING_ATTEMPT': return `${esc(d.scenario_id)} · ${esc(d.action)} · ${esc(d.verdict)} (${d.score})`;
+    case 'OVERRIDE_BLOCKED': return `<b>BLOCKED</b> · ${esc(d.reason)} → ${esc(d.team)} (${esc(d.note)})`;
+    case 'PORTFOLIO_UPLOADED': return `${d.row_count} accounts · PII masked: ${d.mask_pii ? 'yes' : 'no'} · sha256 ${esc((d.file_sha256||'').slice(0,12))}…`;
+    case 'PORTFOLIO_RESET': return `Restored synthetic book (${d.row_count} accounts)`;
+    case 'PLUGIN_SYNC': return `${esc(d.source)} · ${d.account_count} accounts · sha256 ${esc((d.payload_sha256||'').slice(0,12))}…`;
+    case 'WEBHOOK_REGISTERED': return `${esc(d.name)} (${esc(d.format)}) · ${(d.events||[]).map(esc).join(', ')}`;
+    case 'WEBHOOK_DELIVERED': return `${esc(d.event_type)} (${esc(d.format)}) · ${esc(d.status)} · sha256 ${esc((d.payload_hash||'').slice(0,12))}…`;
+    case 'AUTH_LOGIN': case 'AUTH_LOGOUT': return `Role ${esc(d.role)}`;
+    case 'AUTH_DENIED': return `<b>DENIED</b> · ${esc(d.action)} (${esc(d.reason || ('requires ' + (d.required||[]).join('/')))})`;
+    default: return `${esc(d.outcome)}${d.amount ? ' ' + R(d.amount) : ''} (recommended ${TL[d.recommended] || esc(d.recommended)}) ${esc(d.note)}`;
+  }
+}
+async function loadAudit(){
+  const rows = await api('/api/audit?limit=150');
+  $('#at tbody').innerHTML = rows.map(r => `<tr><td class="num">${r.seq}</td><td class="small" style="white-space:nowrap">${esc(r.timestamp_utc.replace('T',' ').slice(0,19))}</td>
+    <td><span class="pill ${EV[r.event_type]||''}">${r.event_type}</span></td><td class="small">${esc(r.actor)}</td><td class="small">${esc(r.account_id||'')}</td>
+    <td class="small">${auditDetail(r)}</td><td class="mono" title="prev ${r.prev_hash}\nrecord ${r.record_hash}">${r.prev_hash.slice(0,8)}… → ${r.record_hash.slice(0,8)}…</td></tr>`).join('');
+}
+async function verifyChain(){
+  const b = $('#auditBadge'); b.className = 'badge'; b.textContent = '● Verifying SHA-256 chain…';
+  const v = await api('/api/audit/verify'); await sleep(350);
+  if (v.valid) { b.className = 'badge ok'; b.textContent = `✓ SHA-256 Chain Verified · ${v.checked_records.toLocaleString('en-ZA')} records`; }
+  else { b.className = 'badge bad'; b.textContent = `✗ Chain broken at record ${v.first_invalid_seq}: ${v.reason}`; }
+  $('#auditHead').innerHTML = `Head hash <span class="mono">${v.head_hash}</span>`;
+}
+$('#verifyBtn').onclick = verifyChain;
+
+// ------------------------------------------------------------------ training
+let TR = null; const BEST = {};
+const VCLS = {best:'', acceptable:'amber', blocked:'red'};
+async function loadTraining(){
+  if (TR) return;
+  TR = await api('/api/training/scenarios');
+  $('#scenarios').innerHTML = TR.map(sc => `<div class="card" style="margin-bottom:14px" id="sc-${sc.id}">
+    <div class="small muted">Scenario ${sc.number} · ${esc(sc.skill)}</div><h2 style="margin-top:4px">${esc(sc.title)}</h2>
+    <p class="small">${esc(sc.situation)}</p><div class="quote">Customer: “${esc(sc.customer_says)}”</div>
+    ${sc.options.map(o => `<label class="opt"><input type="radio" name="r-${sc.id}" value="${o.id}"><b>${esc(sc.actions[o.action])}</b><div class="small">You say: “${esc(o.script)}”</div></label>`).join('')}
+    <label class="opt"><input type="radio" name="r-${sc.id}" value="custom"><b>Write my own</b>
+      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><select id="ca-${sc.id}">${Object.entries(sc.actions).map(([k,v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
+      <textarea id="cs-${sc.id}" rows="2" placeholder="What would you say to the customer?" style="flex:1;min-width:240px"></textarea></div></label>
+    <button class="btn sm" data-sc="${sc.id}">Check my answer</button><div id="res-${sc.id}"></div></div>`).join('');
+  document.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => scoreScenario(b.dataset.sc));
+}
+async function scoreScenario(id){
+  const sc = TR.find(x => x.id === id), pick = document.querySelector(`input[name="r-${id}"]:checked`);
+  if (!pick) { toast('Choose an answer first'); return; }
+  let action, script;
+  if (pick.value === 'custom') { action = $('#ca-' + id).value; script = $('#cs-' + id).value; }
+  else { const o = sc.options.find(o => o.id === pick.value); action = o.action; script = o.script; }
+  const r = await api('/api/training/score', {scenario_id: id, action, script});
+  BEST[id] = Math.max(BEST[id] ?? 0, r.score);
+  $('#trScore').textContent = `${Object.values(BEST).reduce((a,b) => a+b, 0)} / 500`;
+  $('#trDone').textContent = `${Object.keys(BEST).length} of 5 scenarios attempted`;
+  $('#res-' + id).innerHTML = `<div class="cop" style="background:#fff">
+    <h3><span><span class="pill ${VCLS[r.verdict]}">${r.verdict}</span> ${r.score} points · ${esc(r.action_label)}</span>
+    <span class="src">${r.signals.length ? 'signals heard: ' + r.signals.map(x => esc(x.replace('_',' '))).join(', ') : 'no conduct signals'}</span></h3>
+    ${r.checks.map(c => `<div class="check"><span class="dot ${c.status}"></span><b>${esc(c.rule)}</b><span class="small">${esc(c.detail)}</span></div>`).join('')}
+    ${r.verdict !== 'best' ? `<div class="small" style="margin-top:8px"><b>Model answer:</b> ${esc(r.recommended.action_label)}: “${esc(r.recommended.script)}”</div>` : ''}</div>`;
+}
+
+// ------------------------------------------------------------------ 2:30 tour
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const TOUR_LEN = 150;
+const CHAPTERS = [[0,'Portfolio overview, payday alignment & uplift'],[22,'Statutory compliance gates first'],[48,'Work queue, reason codes, conduct alerts & copilot'],[75,'PTP follow-ups & HITL approval gates'],[102,'Strategy lab: champion vs challenger'],[126,'Model health & verified SHA-256 audit chain']];
+const tour = {on:false, playing:false, t:0, speed:1, idx:-1, muted:true, last:0, busy:false, published:false, acc:null, lastSim:0};
+const showView = v => document.querySelector(`nav button[data-view="${v}"]`).click();
+const closeDrawer = () => $('#drawer').classList.remove('open');
+async function tourAccount(){ if (!tour.acc) tour.acc = (await api('/api/queue?team=Early%20Collections&limit=1'))[0].account_id; return tour.acc; }
+async function ensureAccount(fresh){
+  const id = await tourAccount();
+  if (!document.querySelector('#queue.active')) showView('queue');
+  if (fresh || !$('#drawer').classList.contains('open') || !$('#sugBtn')) { await openAccount(id); await sleep(350); }
+}
+async function ensureWorkflowTab(){ await ensureAccount(false); showTab('tabWf', tour.acc); await sleep(450); }
+async function tourSuggest(text){
+  if (!$('#utt')) return;
+  $('#utt').value = text; $('#sugBtn').click();
+  for (let i = 0; i < 30 && !$('#sayBtn'); i++) await sleep(100);
+}
+function slide(sel, from, to, p){
+  const el = $(sel), step = +el.step || 1, v = Math.round((from + (to - from) * p) / step) * step;
+  if (+el.value !== v) { el.value = v; el.dispatchEvent(new Event('input')); }
+  if (performance.now() - tour.lastSim > 900) { tour.lastSim = performance.now(); runSim(); }
+}
+const STEPS = [
+  {t:0, spot:'#kpis', enter: async () => { closeDrawer(); showView('overview'); },
+   cap: () => `CollectIQ scores all ${S.kpis.accounts.toLocaleString('en-ZA')} accounts in arrears (${Rm(S.kpis.arrears)}) and gives each one a lawful next best action.`},
+  {t:7, spot:'#cc', cap: () => `Against today's bucket rules, expected net collections rise by ${Rm(S.kpis.uplift_net)} (+${S.kpis.uplift_pct}%), at a lower cost to collect.`},
+  {t:15, spot:'#buckets', cap: () => `Digital nudges land on each customer's payday, and scarce agent calls go where they change the outcome most.`},
+  {t:22, spot:'#stops', enter: async () => { closeDrawer(); showView('compliance'); },
+   cap: () => `The statutory gate runs first. ${S.kpis.specialist} accounts leave collections before anything is scheduled: debt review (NCA s86), estates, disputes and prescribed debt (NCA s126B).`},
+  {t:31, spot:'#guardTable', cap: () => `s129 notice sequencing, contact hours, weekly contact caps and POPIA consent are enforced as configuration owned by Compliance.`},
+  {t:40, spot:'#qt', enter: async () => { closeDrawer(); showView('queue'); $('#fTeam').value = 'Debt Review Desk'; await loadQueue(); },
+   cap: () => `Specialist routing is live: debt-review accounts sit with the Debt Review Desk with no collection activity, and every route is written to the audit chain.`},
+  {t:48, spot:'#dBody .card', enter: async () => { showView('queue'); $('#fTeam').value = 'Early Collections'; await loadQueue(); await ensureAccount(true); },
+   cap: () => `Agents work a ranked queue. Opening a high-value account shows the next best action, the reason codes and every compliance check.`},
+  {t:54, spot:'#brief', enter: async seek => { await ensureAccount(seek); $('#brief').scrollIntoView({block:'center', behavior:'smooth'}); },
+   cap: () => `The guarded GenAI copilot prepares a pre-call brief: what to cover, and which conduct risks to avoid on this call.`},
+  {t:60, spot:'#sug', enter: async seek => { await ensureAccount(seek); await tourSuggest("I lost my job last month and I'm struggling"); },
+   cap: () => `Mid-call, the customer says they lost their job. A hardship conduct alert fires and a compliant, empathetic reply is suggested.`},
+  {t:66, spot:'#sug', enter: async seek => { await ensureAccount(seek); $('#sayBtn')?.click(); await tourSuggest("This isn't my account, I never opened it"); },
+   cap: () => `When the customer disputes the debt, collection wording is blocked by the guardrails and the dispute path is proposed instead.`},
+  {t:71, spot:'#wrap', enter: async seek => { await ensureAccount(seek); $('#sayBtn')?.click(); $('#wrapBtn')?.click(); await sleep(500); $('#wrap').scrollIntoView({block:'center', behavior:'smooth'}); },
+   cap: () => `One click turns the call into a structured record: outcome, vulnerability flags and the follow-up action.`},
+  {t:75, spot:'#wfArr', enter: async () => {
+      await demoLogin('agent.thabo');
+      await ensureWorkflowTab(); const id = tour.acc, w = await api(`/api/account/${id}/workflow`);
+      if (!w.arrangement) { const a = (await api('/api/account/' + id)).account; await post(`/api/account/${id}/arrangement`, {amount: Math.round(a.arrears / 3 * 100) / 100, instalments: 3}); }
+      await loadWorkflow(id); },
+   cap: () => `A payment arrangement aligned to payday. Follow-ups are scheduled automatically: a T-2 reminder, a T+0 payment check and T+2 grace outreach, within consent and contact caps.`},
+  {t:82, spot:'#wfArr', enter: async () => { await demoLogin('agent.thabo'); await ensureWorkflowTab(); await seedEscalation(tour.acc).catch(() => {}); await loadWorkflow(tour.acc); },
+   cap: () => `Two instalments are missed. Each broken promise re-scores the account, and the arrangement escalates for review instead of looping reminders.`},
+  {t:89, spot:'#wfAod', enter: async () => { await ensureWorkflowTab(); await loadWorkflow(tour.acc); $('#wfAod').scrollIntoView({block:'center', behavior:'smooth'}); },
+   cap: () => `An Acknowledgment of Debt and a credit-insurer panel handover pack are drafted. Both are blocked automatically on prescribed debt (s126B), debt review (s86) or a missing s129 period.`},
+  {t:95, spot:'.hitlcard', enter: async () => {
+      await demoLogin('supervisor.lerato');
+      closeDrawer(); showView('hitl'); await loadHitl(); await sleep(300);
+      const card = document.querySelector(`.hitlcard[data-account="${tour.acc}"]`);
+      if (card && card.querySelector('[data-hitl]')) { card.querySelector('[id^="ap-"]').value = 'Lerato Dlamini (Supervisor)'; card.querySelector('[id^="an-"]').value = 'Affordability confirmed; terms reviewed.';
+        await sleep(900); card.querySelector('[data-hitl="APPROVE"]').click(); await sleep(700); } },
+   cap: () => `The hard gate: a named supervisor, not the drafter, re-checks the statutory gate and approves. The decision is sealed with a SHA-256 audit receipt.`},
+  {t:102, spot:'#labCard', enter: async () => { closeDrawer(); showView('lab'); setSliders(policy0); await runSim(); },
+   tick: p => slide('#sCap', policy0.call_capacity, 300, p), dur: 7,
+   cap: () => `Strategy lab: raise agent capacity and the champion/challenger simulation re-runs on the same book, under the same rules.`},
+  {t:110, spot:'#labCard', tick: p => { slide('#sLegalP', policy0.legal_max_propensity, 0.2, p); slide('#sContact', policy0.contact_cap_7d, 2, p); }, dur: 6,
+   cap: () => `Tighten the legal threshold and the contact cap: fewer handovers and fewer contacts, with the impact shown before anything goes live.`},
+  {t:117, spot:'#simOut', enter: async () => {
+      await demoLogin('supervisor.lerato');
+      showView('lab'); $('#sCap').value = 300; $('#sLegalP').value = 0.2; $('#sContact').value = 2;
+      SL.forEach(([sl, v, k, f]) => $(v).textContent = f(+$(sl).value)); await runSim();
+      if (!tour.published) { tour.published = true; await api('/api/strategy/publish', {policy: currentPolicy(), note: 'Published during the 2:30 demo'}); await loadSummary(); toast('Strategy published: queue re-optimised and audit-logged'); } },
+   cap: () => `Publish: the work queue re-optimises and the change is recorded in the SHA-256 audit chain.`},
+  {t:126, spot:'#mk', enter: async () => { showView('model'); },
+   cap: () => `Model health: AUC ${S.model.auc} and Gini ${S.model.gini} on hold-out data, with PSI drift at ${S.model.psi} against clear retrain thresholds.`},
+  {t:134, spot:'#auditBadge', enter: async () => { showView('audit'); await loadAudit(); await verifyChain(); },
+   cap: () => `Every publish, follow-up, approval, specialist route and copilot call is hash-chained with SHA-256. Verify Integrity re-checks the whole chain.`},
+  {t:142, spot:'#at', cap: () => `Tamper-evident evidence for SARB, NCR and FSCA reviews. Next: practise the five agent training scenarios.`},
+];
+STEPS.forEach((s, i) => { if (!s.enter) { s.enter = STEPS[i-1].enter; s.inherited = true; } });
+const fmtT = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+const stepAt = t => { let i = 0; STEPS.forEach((s, j) => { if (t >= s.t) i = j; }); return i; };
+const chapterAt = t => { let c = 0; CHAPTERS.forEach((x, j) => { if (t >= x[0]) c = j; }); return c; };
+function say(text){
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  if (tour.muted || !tour.playing) return;
+  const u = new SpeechSynthesisUtterance(text); u.rate = tour.speed === 1 ? 1.05 : 1.4;
+  const v = speechSynthesis.getVoices().find(v => /en-(ZA|GB)/.test(v.lang)); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+async function enterStep(i, seek){
+  tour.idx = i; const s = STEPS[i];
+  $('#tourCh').textContent = `${fmtT(CHAPTERS[chapterAt(s.t)][0])} · ${CHAPTERS[chapterAt(s.t)][1]}`;
+  const text = s.cap(); $('#tourTx').textContent = text; say(text);
+  if (seek || !s.inherited) { tour.busy = true; try { await s.enter(seek); } catch (e) { console.warn('tour step', e); } tour.busy = false; }
+  const el = document.querySelector(s.spot); if (el && s.spot !== '#brief' && s.spot !== '#wrap') el.scrollIntoView({block:'center', behavior:'smooth'});
+}
+function placeSpot(){
+  const s = STEPS[tour.idx], spot = $('#tourSpot'), cur = $('#tourCursor');
+  let el = s && document.querySelector(s.spot);
+  if (el && el.getBoundingClientRect().height < 12) el = el.parentElement;
+  if (!el || !el.offsetParent) { spot.style.display = 'none'; return; }
+  const r = el.getBoundingClientRect(), pad = 6;
+  Object.assign(spot.style, {display:'block', left:(r.left-pad)+'px', top:(r.top-pad)+'px', width:(r.width+2*pad)+'px', height:Math.min(r.height+2*pad, innerHeight*0.62)+'px'});
+  Object.assign(cur.style, {display:'block', left:(r.left + Math.min(r.width*0.7, r.width-20))+'px', top:(r.top + Math.min(r.height*0.35, 120))+'px'});
+}
+function tourFrame(){
+  if (!tour.on) return;
+  const ts = performance.now();
+  const dt = tour.last ? Math.min(0.25, (ts - tour.last) / 1000) : 0; tour.last = ts;
+  if (tour.playing && !tour.busy) tour.t = Math.min(TOUR_LEN, tour.t + dt * tour.speed);
+  const i = stepAt(tour.t);
+  if (i !== tour.idx && !tour.busy) enterStep(i, i !== tour.idx + 1);
+  const s = STEPS[tour.idx];
+  if (s && s.tick && !tour.busy) s.tick(Math.max(0, Math.min(1, (tour.t - s.t) / (s.dur || 8))));
+  placeSpot();
+  $('#tScrub').value = tour.t; $('#tTime').textContent = `${fmtT(tour.t)} / 2:30`; $('#tPlay').textContent = tour.playing ? '⏸' : '▶';
+  if (tour.t >= TOUR_LEN && tour.playing) {
+    tour.playing = false; speechSynthesis?.cancel();
+    $('#tourCh').textContent = '2:30 · Tour complete'; $('#tourTx').textContent = 'That was CollectIQ in 2:30. The five training scenarios are next: pick an answer and see how the rules score it.';
+    setTimeout(() => { if (tour.on && !tour.playing) { stopTour(); showView('training'); } }, 4000);
+  }
+}
+function startTour(){
+  closeDrawer(); Object.assign(tour, {on:true, playing:true, t:0, idx:-1, last:0, busy:false});
+  ['#tourSpot','#tourCap'].forEach(x => $(x).style.display = 'block'); $('#tourBar').style.display = 'flex';
+  clearInterval(tour.timer); tour.timer = setInterval(tourFrame, 40);  // a timer, not rAF, so it keeps time in background tabs
+}
+function stopTour(){
+  tour.on = false; tour.playing = false; clearInterval(tour.timer); if ('speechSynthesis' in window) speechSynthesis.cancel();
+  ['#tourSpot','#tourCap','#tourCursor','#tourBar'].forEach(x => $(x).style.display = 'none');
+}
+$('#gearBtn').onclick = e => { e.stopPropagation(); const p = $('#settings'); const open = p.style.display !== 'block'; p.style.display = open ? 'block' : 'none'; if (open) refreshPluginInspector(); };
+document.addEventListener('click', e => { if (!e.target.closest('#settings') && e.target.id !== 'gearBtn') $('#settings').style.display = 'none'; });
+$('#setVoice').onchange = e => { tour.muted = !e.target.checked; $('#tMute').textContent = tour.muted ? '🔇' : '🔊'; };
+$('#tMarks').innerHTML = CHAPTERS.map(([t, n]) => `<span style="left:${t/TOUR_LEN*100}%">| ${fmtT(t)}</span>`).join('');
+$('#tourBtn').onclick = startTour; $('#tourBtn2').onclick = startTour;
+$('#tPlay').onclick = () => { if (tour.t >= TOUR_LEN) tour.t = 0; tour.playing = !tour.playing; if (!tour.playing) speechSynthesis?.cancel(); else say($('#tourTx').textContent); };
+$('#tRestart').onclick = () => { tour.t = 0; tour.idx = -1; tour.playing = true; };
+$('#tSpeed').onclick = () => { tour.speed = tour.speed === 1 ? 1.5 : 1; $('#tSpeed').textContent = tour.speed + 'x'; };
+$('#tMute').onclick = () => { tour.muted = !tour.muted; $('#tMute').textContent = tour.muted ? '🔇' : '🔊'; if (tour.muted) speechSynthesis?.cancel(); else say($('#tourTx').textContent); };
+$('#tScrub').oninput = e => { tour.t = +e.target.value; };
+$('#tClose').onclick = stopTour;
+document.addEventListener('keydown', e => { if (tour.on && e.key === ' ' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); $('#tPlay').click(); } });
+
+
+// ------------------------------------------------- arrangements, AOD, handover, HITL
+const ST_CLS = s => /CURED|PAID|APPROVED|DONE|SENT/.test(s) ? '' : /BROKEN|ESCALATE|REJECT|BLOCKED|MISSED/.test(s) ? 'red' : /PENDING|DUE|SKIPPED/.test(s) ? 'amber' : 'grey';
+const receiptHtml = r => r ? `<div class="receipt">SHA-256 audit receipt · seq #${r.seq} · ${esc(r.timestamp_utc)}<br>record ${r.record_hash}<br>prev&nbsp;&nbsp; ${r.prev_hash}</div>` : '';
+function showTab(tab, id){
+  document.querySelectorAll('#dBody .tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#tabOv').style.display = tab === 'tabOv' ? '' : 'none'; $('#tabWf').style.display = tab === 'tabWf' ? '' : 'none';
+  if (tab === 'tabWf') loadWorkflow(id);
+}
+function blockedHtml(r){
+  return `<div class="sig"><b>${esc(r.error)}</b>${(r.checks||[]).map(c => `<div class="check" style="border:0"><span class="dot ${c.status}"></span><b>${esc(c.rule)}</b><span class="small">${esc(c.detail)}</span></div>`).join('')}</div>`;
+}
+function checksHtml(checks){ return checks.map(c => `<div class="check"><span class="dot ${c.status}"></span><b>${esc(c.rule)}</b><span class="small">${esc(c.detail)}</span></div>`).join(''); }
+function hitlPermission(item){
+  if (!AUTH.authenticated) return {can:true, reason:'', prefill:''};
+  if (AUTH.role === 'AUDITOR') return {can:false, reason:'Read-only AUDITOR session: approvals and rejections are disabled.', prefill:''};
+  if (AUTH.role === 'AGENT') return {can:false, reason:'AGENT role cannot approve or reject HITL packs. Switch to an APPROVER in ⚙ Settings.', prefill:''};
+  if (AUTH.username && item.drafted_by && AUTH.username.toLowerCase() === String(item.drafted_by).toLowerCase()) {
+    return {can:false, reason:`Maker-checker lock: ${AUTH.username} drafted this pack and cannot approve it. Switch to Approver 2 (manager.kagiso) in ⚙ Settings.`, prefill:''};
+  }
+  return {can:true, reason:'', prefill: AUTH.display_name || AUTH.username || ''};
+}
+function hitlCard(item){
+  const aod = item.type === 'AOD', pending = item.status.startsWith('PENDING_HITL'), key = item.type + '-' + item.account_id;
+  const t = item.terms, p = item.pack, perm = hitlPermission(item);
+  const body = aod ? `<div class="kv" style="margin:8px 0">
+      <div><span>Principal debt</span>${R(t.principal_debt)}</div><div><span>Capital</span>${R(t.breakdown.capital)}</div><div><span>Interest + fees (NCA)</span>${R(t.breakdown.interest_lawful_nca + t.breakdown.fees_lawful_nca)}</div>
+      <div><span>Instalment</span>${R(t.monthly_instalment)} / month</div><div><span>Term</span>${t.term_months} months</div><div><span>First payment</span>${esc(t.first_payment)}</div></div>
+      <div class="small"><b>Default / acceleration:</b> ${esc(t.default_clause)}</div><div class="small" style="margin-top:4px"><b>Consumer rights:</b> ${esc(t.consumer_rights)}</div>`
+    : `<div class="kv" style="margin:8px 0"><div><span>Panel</span>${esc(item.panel_label)}</div><div><span>Assigned firm</span>${esc(item.assigned_firm)}</div><div><span>Balance</span>${R(p.statement_of_account.balance)}</div>
+      <div><span>Broken PTPs</span>${p.broken_ptp_count}</div><div><span>Days past due</span>${p.statement_of_account.days_past_due}</div><div><span>Commission</span>${p.commission_rate ? pct(p.commission_rate) : 'Tariff'}</div></div>
+      <div class="small"><b>s129:</b> ${esc(p.s129_status.detail)}</div><div class="small" style="margin-top:4px"><b>POPIA basis:</b> ${esc(p.popia_basis)}</div>
+      ${p.credit_insurer ? `<div class="small" style="margin-top:4px"><b>Credit insurer:</b> ${esc(p.credit_insurer.insurer)} · policy ${esc(p.credit_insurer.policy_reference)} · claim ${esc(p.credit_insurer.claim_reference)} <span class="muted">(${esc(p.credit_insurer.note)})</span></div>` : ''}
+      <div class="small" style="margin-top:4px"><b>PTP & follow-up history:</b> ${p.ptp_and_followup_history.length} entries bundled</div>`;
+  const action = pending ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <input type="text" id="ap-${key}" placeholder="Supervisor / credit manager name" value="${esc(perm.prefill)}" ${perm.can?'':'disabled'} style="flex:1;min-width:180px">
+      <input type="text" id="an-${key}" placeholder="Reason note (required)" ${perm.can?'':'disabled'} style="flex:2;min-width:200px"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn sm" data-hitl="APPROVE" data-key="${key}" ${perm.can?'':'disabled'}>${aod ? 'Approve & Sign AOD (SHA-256)' : 'Approve & Release Handover (SHA-256)'}</button>
+      <button class="btn ghost sm" data-hitl="REJECT" data-key="${key}" ${perm.can?'':'disabled'}>${aod ? 'Reject / Revise Terms' : 'Reject Handover'}</button></div>
+      ${perm.reason ? `<div class="small muted" style="margin-top:6px;color:var(--amber)">${esc(perm.reason)}</div>` : ''}<div id="am-${key}"></div>`
+    : `<div class="small" style="margin-top:8px"><b>${esc(item.decision.decision)}</b> by ${esc(item.decision.approver_name)}: ${esc(item.decision.notes)}${item.export_reference ? ` · export ${esc(item.export_reference)}` : ''}</div>${receiptHtml(item.receipt)}`;
+  const exportLinks = aod
+    ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn ghost sm" href="/api/account/${encodeURIComponent(item.account_id)}/aod/export" target="_blank" download>Export AOD Pack</a></div>`
+    : `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn ghost sm" href="/api/account/${encodeURIComponent(item.account_id)}/handover/export?format=html" target="_blank" download>Export Handover (HTML)</a><a class="btn ghost sm" href="/api/account/${encodeURIComponent(item.account_id)}/handover/export?format=csv" download>Export Handover (CSV)</a></div>`;
+  return `<div class="card hitlcard" data-account="${item.account_id}"><h3 style="margin:0 0 4px;display:flex;justify-content:space-between;gap:8px;font-size:14px">
+      <span>${aod ? 'Acknowledgment of Debt' : 'External handover'} · ${esc(item.account_id)} · ${esc(item.customer)}</span><span class="pill ${ST_CLS(item.status)}">${esc(item.status)}</span></h3>
+    <div class="small muted">Ref ${esc(item.reference)} · drafted by ${esc(item.drafted_by)} on ${esc(item.drafted_on)}</div>
+    <div style="margin-top:8px">${checksHtml(item.checks)}</div>${body}${action}${exportLinks}</div>`;
+}
+function wireHitl(root, after){
+  root.querySelectorAll('[data-hitl]').forEach(b => b.onclick = async () => {
+    const key = b.dataset.key, [type, ...rest] = key.split('-'), acc = rest.join('-');
+    const item = (window._hitlItems || {})[key];
+    const card = b.closest('.hitlcard');
+    const body = {approver_name: card.querySelector('[id^="ap-"]').value, notes: card.querySelector('[id^="an-"]').value, decision: b.dataset.hitl};
+    if (type === 'HANDOVER') body.panel_type = item && item.panel_type;
+    const r = await post(`/api/account/${acc}/${type === 'AOD' ? 'aod' : 'handover'}/approve`, body);
+    if (!r.ok) { card.querySelector('[id^="am-"]').innerHTML = r.data.blocked ? blockedHtml(r.data) : `<div class="sig">${esc(r.data.error)}</div>`; return; }
+    toast(`${b.dataset.hitl === 'APPROVE' ? 'Approved' : 'Rejected'} · audit seq #${r.data.receipt.seq}`);
+    refreshHitlCount(); after && after();
+  });
+}
+function rememberItems(items){ window._hitlItems = window._hitlItems || {}; items.forEach(i => window._hitlItems[i.type + '-' + i.account_id] = i); }
+async function refreshHitlCount(){ const q = await api('/api/hitl/queue'); $('#hitlCount').textContent = q.length; return q; }
+async function loadHitl(){
+  const q = await refreshHitlCount(); rememberItems(q);
+  $('#hitlList').innerHTML = q.length ? q.map(hitlCard).join('') : '<div class="card muted">No approvals waiting. Draft an AOD or handover from an account, or prepare a demo escalation.</div>';
+  wireHitl($('#hitlList'), loadHitl);
+}
+async function loadWorkflow(id){
+  const w = await api(`/api/account/${id}/workflow`), a = (await api('/api/account/' + id)).account, arr = w.arrangement, ro = AUTH.role === 'AUDITOR';
+  rememberItems([w.aod, w.handover].filter(Boolean));
+  const def = Math.round(a.arrears / 3 * 100) / 100;
+  const arrHtml = !arr ? `<div class="small muted">No arrangement yet. Instalments align to payday (day ${a.salary_day}) and follow-ups are scheduled automatically: T-2 reminder, T+0 payment check, T+2 grace outreach if missed.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <label class="small">Instalment (R)<br><input type="number" id="wfAmt" value="${def}" style="width:120px"></label>
+      <label class="small">Instalments<br><input type="number" id="wfN" value="3" min="1" max="24" style="width:70px"></label>
+      <label class="small">Frequency<br><select id="wfFreq"><option>monthly</option><option>fortnightly</option><option>weekly</option><option>once</option></select></label>
+      <label class="small">First debit (optional)<br><input type="date" id="wfFirst"></label>
+      <label class="small" style="align-self:end"><input type="checkbox" id="wfPay" checked> Payday-aligned</label></div>
+      <button class="btn sm" id="wfCreate" style="margin-top:8px" ${ro?'disabled':''}>Create arrangement & schedule follow-ups</button><div id="wfErr"></div>`
+    : `<div class="small">${arr.instalments} × ${R(arr.amount)} ${esc(arr.frequency)}${arr.payday_aligned ? ', payday-aligned' : ''} · total ${R(arr.total)} · affordability ${arr.affordability_ratio != null ? pct(arr.affordability_ratio) + ' of income' : 'n/a'} · broken promises on account: ${w.broken_ptp} · P(pay) now ${pct(w.p_pay)}</div>
+      <table style="margin:8px 0"><thead><tr><th>#</th><th>Due</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>${arr.schedule.map(i => `<tr><td>${i.n}</td><td>${esc(i.due_date)}</td><td class="num">${R(i.amount)}</td><td><span class="pill ${ST_CLS(i.status)}">${esc(i.status)}</span></td></tr>`).join('')}</tbody></table>
+      <div class="small muted" style="margin-bottom:4px">Automated follow-up milestones</div>
+      ${arr.milestones.map(m => `<div class="ms"><span><b>${esc(m.type.replace('_',' '))}</b> #${m.n}</span><span>${esc(m.due_at.replace('T',' '))}</span><span><span class="pill ${ST_CLS(m.status)}">${esc(m.status)}</span> ${esc(m.result || m.label)}</span></div>`).join('')}
+      <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="wfRun" ${(!ro && arr.milestones.some(m => m.status === 'PENDING')) ? '' : 'disabled'}>Run next follow-up</button>
+      <select id="wfOutcome"><option value="">Payment feed: simulated</option><option value="paid">Force: paid</option><option value="missed">Force: missed</option></select></div><div id="wfLast"></div>`;
+  $('#tabWf').innerHTML = `
+    <div class="wf" id="wfArr"><h3>Payment arrangement (PTP) <span class="pill ${arr ? ST_CLS(arr.state) : 'grey'}">${arr ? esc(arr.state) : 'NONE'}</span></h3>${arrHtml}</div>
+    <div class="wf" id="wfAod"><h3>Acknowledgment of Debt <span class="pill ${w.aod ? ST_CLS(w.aod.status) : 'grey'}">${w.aod ? esc(w.aod.status) : 'NONE'}</span></h3>
+      ${w.aod ? hitlCard(w.aod) : `<div class="small muted">For repeated broken promises, high balances or long restructures. Blocked automatically on prescribed debt (NCA s126B) and debt review (NCA s86). Needs supervisor approval before issue.</div>`}
+      ${!w.aod || !w.aod.status.startsWith('PENDING') ? `<button class="btn ghost sm" id="wfAodBtn" style="margin-top:8px" ${ro?'disabled':''}>Draft AOD</button>` : ''}<div id="wfAodErr"></div></div>
+    <div class="wf" id="wfHo"><h3>External handover <span class="pill ${w.handover ? ST_CLS(w.handover.status) : 'grey'}">${w.handover ? esc(w.handover.status) : 'NONE'}</span></h3>
+      ${w.handover ? hitlCard(w.handover) : `<div class="small muted">Pack assembly and routing to a credit-insurer panel collector, an external agency or a panel attorney (attorney track needs a delivered s129 notice, 10 business days and a minimum balance). Needs supervisor release.</div>`}
+      ${!w.handover || !w.handover.status.startsWith('PENDING') ? `<div style="display:flex;gap:8px;margin-top:8px"><select id="wfPanel">${Object.entries(w.panels).map(([k,v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select><button class="btn ghost sm" id="wfHoBtn" ${ro?'disabled':''}>Draft handover pack</button></div>` : ''}<div id="wfHoErr"></div></div>`;
+  const reload = () => loadWorkflow(id);
+  if ($('#wfCreate')) $('#wfCreate').onclick = async () => {
+    const r = await post(`/api/account/${id}/arrangement`, {amount: +$('#wfAmt').value, instalments: +$('#wfN').value, frequency: $('#wfFreq').value, payday_aligned: $('#wfPay').checked, first_debit_date: $('#wfFirst').value || null});
+    if (!r.ok) { $('#wfErr').innerHTML = `<div class="sig">${esc(r.data.error)}</div>`; return; }
+    toast(`Arrangement created · audit seq #${r.data.receipt.seq}`); reload();
+  };
+  if ($('#wfRun')) $('#wfRun').onclick = async () => {
+    const r = await post(`/api/account/${id}/followup/run`, {outcome: $('#wfOutcome').value || null});
+    if (!r.ok) { $('#wfLast').innerHTML = `<div class="sig">${esc(r.data.error)}</div>`; return; }
+    await reload(); $('#wfLast').innerHTML = `<div class="small" style="margin-top:6px"><b>${esc((r.data.milestone||{}).type||'')}</b>: ${esc(r.data.detail)}</div>${receiptHtml(r.data.receipt)}`;
+  };
+  if ($('#wfAodBtn')) $('#wfAodBtn').onclick = async () => {
+    const r = await post(`/api/account/${id}/aod/draft`, {});
+    if (!r.ok) { $('#wfAodErr').innerHTML = r.data.blocked ? blockedHtml(r.data) : `<div class="sig">${esc(r.data.error)}</div>`; return; }
+    toast('AOD drafted: waiting for supervisor approval'); refreshHitlCount(); reload();
+  };
+  if ($('#wfHoBtn')) $('#wfHoBtn').onclick = async () => {
+    const r = await post(`/api/account/${id}/handover/draft`, {panel_type: $('#wfPanel').value});
+    if (!r.ok) { $('#wfHoErr').innerHTML = r.data.blocked ? blockedHtml(r.data) : `<div class="sig">${esc(r.data.error)}</div>`; return; }
+    toast('Handover pack drafted: waiting for supervisor release'); refreshHitlCount(); reload();
+  };
+  wireHitl($('#tabWf'), reload);
+}
+async function seedEscalation(id){
+  let w = await api(`/api/account/${id}/workflow`);
+  if (!w.arrangement) { const a = (await api('/api/account/' + id)).account; await post(`/api/account/${id}/arrangement`, {amount: Math.round(a.arrears / 3 * 100) / 100, instalments: 3}); }
+  for (let i = 0; i < 8; i++) {
+    w = await api(`/api/account/${id}/workflow`);
+    if (!w.arrangement || w.arrangement.state === 'ESCALATE_REVIEW' || !w.arrangement.milestones.some(m => m.status === 'PENDING')) break;
+    const next = w.arrangement.milestones.find(m => m.status === 'PENDING');
+    await post(`/api/account/${id}/followup/run`, {outcome: next.type === 'DUE_CHECK' ? 'missed' : null});
+  }
+  w = await api(`/api/account/${id}/workflow`);
+  if (!w.aod || !w.aod.status.startsWith('PENDING')) await post(`/api/account/${id}/aod/draft`, {});
+  if (!w.handover || !w.handover.status.startsWith('PENDING')) await post(`/api/account/${id}/handover/draft`, {panel_type: 'INSURER_PANEL_COLLECTOR'});
+  await refreshHitlCount();
+}
+$('#seedHitl').onclick = async () => {
+  const rows = await api('/api/queue?team=Early%20Collections&limit=40');
+  const pending = new Set((await api('/api/hitl/queue')).map(x => x.account_id));
+  const pick = rows.find(r => !pending.has(r.account_id)) || rows[0];
+  await seedEscalation(pick.account_id); toast(`Demo escalation prepared on ${pick.account_id}`); loadHitl();
+};
+
+function applyRoleUI(){
+  const b = $('#roleBadge'), who = $('#setWho');
+  if (AUTH.authenticated) {
+    const cls = AUTH.role === 'APPROVER' ? '' : AUTH.role === 'AUDITOR' ? 'grey' : 'amber';
+    b.className = 'pill ' + cls;
+    b.textContent = `${AUTH.role} · ${AUTH.display_name || AUTH.username}`;
+    who.textContent = `${AUTH.display_name} (${AUTH.username} · ${AUTH.role})`;
+    $('#topSignBtn').textContent = 'Switch / Sign in';
+  } else {
+    b.className = 'pill grey'; b.textContent = 'Unauthenticated'; who.textContent = 'Not signed in'; $('#topSignBtn').textContent = 'Sign in';
+  }
+  document.querySelectorAll('.role-btn').forEach(btn => btn.classList.toggle('on', AUTH.username === btn.dataset.demo));
+  const canPub = AUTH.role === 'APPROVER';
+  $('#publish').disabled = !canPub;
+  $('#labRoleNote').textContent = canPub ? '' : `Publishing strategy requires APPROVER role (currently ${AUTH.role || 'signed out'}).`;
+  if ($('#seedHitl')) $('#seedHitl').disabled = AUTH.role === 'AUDITOR';
+  if ($('#uploadBookBtn')) $('#uploadBookBtn').disabled = AUTH.role === 'AUDITOR';
+  if ($('#resetBookBtn')) $('#resetBookBtn').disabled = AUTH.role === 'AUDITOR';
+  if ($('#sapDemoSyncBtn')) $('#sapDemoSyncBtn').disabled = AUTH.role === 'AUDITOR';
+  if (document.querySelector('#hitl.active')) loadHitl();
+  if (document.querySelector('#audit.active')) loadAudit();
+}
+
+$('#uploadBookBtn').onclick = () => { $('#uploadErr').innerHTML = ''; $('#uploadModal').classList.add('open'); };
+$('#uploadCancel').onclick = () => $('#uploadModal').classList.remove('open');
+$('#csvFile').onchange = async e => {
+  const f = e.target.files && e.target.files[0];
+  if (f) $('#csvText').value = await f.text();
+};
+$('#uploadSubmit').onclick = async () => {
+  $('#uploadErr').innerHTML = '';
+  const txt = $('#csvText').value.trim();
+  if (!txt) { $('#uploadErr').innerHTML = '<div class="sig">Select a CSV file or paste CSV content first.</div>'; return; }
+  const f = $('#csvFile').files && $('#csvFile').files[0];
+  const r = await post('/api/portfolio/upload', {csv_text: txt, mask_pii: $('#maskPii').checked, filename: f ? f.name : 'pasted.csv'});
+  if (!r.ok) {
+    const errs = (r.data.errors || [r.data.error]).slice(0, 8).map(x => `<div>• ${esc(x)}</div>`).join('');
+    $('#uploadErr').innerHTML = `<div class="sig"><b>Upload rejected</b>${errs}</div>`;
+    return;
+  }
+  $('#uploadModal').classList.remove('open');
+  tour.acc = null;
+  await loadSummary(); await runSim(); await refreshHitlCount();
+  if (document.querySelector('#queue.active')) loadQueue();
+  toast(`Uploaded ${r.data.portfolio.row_count} accounts · audit seq #${r.data.receipt.seq}`);
+};
+$('#resetBookBtn').onclick = async () => {
+  const r = await post('/api/portfolio/reset', {});
+  if (!r.ok) { toast(r.data.error || 'Reset failed'); return; }
+  tour.acc = null;
+  await loadSummary(); await runSim(); await refreshHitlCount();
+  if (document.querySelector('#queue.active')) loadQueue();
+  toast(`Restored synthetic book (${r.data.portfolio.row_count} accounts)`);
+};
+async function loginWith(username, password, silent){
+  const r = await post('/api/auth/login', {username, password});
+  if (!r.ok) {
+    if (!silent) $('#loginErr').innerHTML = `<div class="sig">${esc(r.data.error || 'Login failed')}</div>`;
+    return false;
+  }
+  AUTH = {authenticated:true, username:r.data.username, display_name:r.data.display_name, role:r.data.role, token:r.data.token};
+  localStorage.setItem('collectiq_token', r.data.token);
+  $('#loginErr').innerHTML = ''; $('#loginModal').classList.remove('open');
+  applyRoleUI();
+  return true;
+}
+async function demoLogin(username){
+  if (AUTH.username === username && AUTH.authenticated) return true;
+  const ok = await loginWith(username, DEMO_CREDS[username] || '', true);
+  if (!ok) {
+    $('#loginUser').value = username; $('#loginPass').value = ''; $('#loginErr').innerHTML = '';
+    $('#loginModal').classList.add('open');
+    return false;
+  }
+  toast(`Switched to ${AUTH.display_name} (${AUTH.role})`);
+  return true;
+}
+async function initAuth(){
+  const r = await fetch('/api/auth/me', {headers:authHeaders(false)});
+  if (r.ok) {
+    const me = await r.json();
+    if (me.authenticated) { AUTH = {...AUTH, ...me}; applyRoleUI(); return; }
+  }
+  AUTH.token = null; localStorage.removeItem('collectiq_token');
+  await loginWith('agent.thabo', DEMO_CREDS['agent.thabo'], true);
+  applyRoleUI();
+}
+document.querySelectorAll('#roleSwitcher [data-demo]').forEach(btn => btn.onclick = () => demoLogin(btn.dataset.demo));
+$('#openLoginBtn').onclick = () => { $('#loginErr').innerHTML = ''; $('#loginModal').classList.add('open'); $('#settings').style.display = 'none'; };
+$('#topSignBtn').onclick = () => { $('#loginErr').innerHTML = ''; $('#loginModal').classList.add('open'); };
+$('#loginCancel').onclick = () => $('#loginModal').classList.remove('open');
+$('#loginSubmit').onclick = async () => {
+  const ok = await loginWith($('#loginUser').value.trim(), $('#loginPass').value, false);
+  if (ok) toast(`Signed in as ${AUTH.display_name} (${AUTH.role})`);
+};
+$('#loginPass').onkeydown = e => { if (e.key === 'Enter') $('#loginSubmit').click(); };
+$('#logoutBtn').onclick = async () => {
+  await post('/api/auth/logout', {});
+  AUTH = {authenticated:false, username:null, display_name:null, role:null, token:null};
+  localStorage.removeItem('collectiq_token');
+  applyRoleUI(); toast('Signed out');
+};
+
+async function refreshPluginInspector(){
+  try {
+    const st = await api('/api/plugin/status');
+    if ($('#plugStatus') && st && !st.error) {
+      $('#plugStatus').textContent = `Key ${st.api_key_hint} · ${st.synced_external_accounts} SAP/ext accounts · ${st.webhook_subscribers} hooks · ${st.webhook_deliveries} deliveries`;
+    }
+    const dels = await api('/api/plugin/webhooks/deliveries?limit=4');
+    if ($('#whInspector')) {
+      $('#whInspector').innerHTML = (Array.isArray(dels) && dels.length)
+        ? dels.map(d => `<div class="wh-item"><div><b>${esc(d.event_type)}</b> · <span class="pill">${esc(d.format)}</span> · ${esc(d.status)}</div><div class="mono">hash: ${esc(d.payload_hash.slice(0,18))}…</div><div class="mono">sig: ${esc(d.signature.slice(0,26))}…</div></div>`).join('')
+        : '<div class="small muted">No webhook deliveries yet. Run Sample SAP FI-CA Sync or approve a pack.</div>';
+    }
+  } catch(e) {}
+}
+
+$('#sapDemoSyncBtn').onclick = async () => {
+  const r = await post('/api/plugin/sap/demo-sync', {source: 'sap_fica'});
+  if (!r.ok) { toast(r.data.error || 'SAP sync failed'); return; }
+  await loadSummary(); await runSim(); await refreshPluginInspector();
+  if (document.querySelector('#queue.active')) loadQueue();
+  toast(`Synced ${r.data.synced_count} SAP FI-CA accounts · audit seq #${r.data.receipt.seq}`);
+};
+$('#openPluginPreviewBtn').onclick = async () => {
+  const q = await api('/api/queue?limit=1');
+  const aid = (q && q[0]) ? q[0].account_id : '';
+  window.open(`/?mode=plugin${aid ? '&account_id=' + encodeURIComponent(aid) : ''}`, '_blank', 'noopener');
+};
+
+const IS_PLUGIN_MODE = new URLSearchParams(location.search).get('mode') === 'plugin' || location.pathname.replace(/\/+$/, '') === '/plugin';
+function statBadge(checks, needle, label){
+  const c = (checks||[]).find(x => x.rule.toLowerCase().includes(needle));
+  const st = c ? c.status : 'pass';
+  const cls = st === 'fail' ? 'red' : st === 'warn' ? 'amber' : '';
+  return `<span class="pill ${cls}" title="${esc(c ? c.detail : '')}">${esc(label)}: ${esc(st.toUpperCase())}</span>`;
+}
+async function renderPluginSidebar(accId){
+  const root = $('#pluginRoot');
+  root.innerHTML = '<div class="card small muted">Loading CollectIQ Fiori/CRM Plugin…</div>';
+  const q = await api('/api/queue?limit=25');
+  const targetId = accId || (q && q[0] && q[0].account_id);
+  if (!targetId) { root.innerHTML = '<div class="card">No accounts loaded.</div>'; return; }
+  const [det, wf, ver] = await Promise.all([
+    api('/api/account/' + encodeURIComponent(targetId)),
+    api('/api/account/' + encodeURIComponent(targetId) + '/workflow'),
+    api('/api/audit/verify'),
+  ]);
+  if (!det || det.error) { root.innerHTML = `<div class="card sig">Account ${esc(targetId)} not found.</div>`; return; }
+  const a = det.account, x = det.decision, ext = a.external_meta || null;
+  const maxImp = Math.max(...(x.reasons||[]).map(r => Math.abs(r.impact)), 0.01);
+  const popiaOk = Object.values(a.consent||{}).some(Boolean);
+  root.innerHTML = `
+    <div class="plug-hdr">
+      <div><div style="font-weight:700;font-size:15px">CollectIQ Plugin</div><div style="font-size:11px;color:#9bc5b5">SAP Fiori / CRM Embedded Copilot</div></div>
+      <span class="pill ${ver.valid ? '' : 'red'}" style="font-size:11px">${ver.valid ? '✓ SHA-256 Verified' : '✗ Chain Alert'}</span>
+    </div>
+    <div class="card" style="padding:12px 14px;margin-bottom:10px">
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <select id="pAccSel" style="flex:1;font-size:12px">${(q||[]).map(r => `<option value="${esc(r.account_id)}" ${r.account_id===a.account_id?'selected':''}>${esc(r.account_id)} · ${esc(r.customer_name)} (${r.dpd}d)</option>`).join('')}</select>
+      </div>
+      <div class="small muted">${esc(a.account_id)} · ${esc(a.product_name)} · ${esc(a.segment)}</div>
+      <div style="font-size:17px;font-weight:700;margin:2px 0">${esc(a.customer_name)}</div>
+      ${ext ? `<div class="plug-badges"><span class="pill">SAP ${esc((ext.source||'EXT').toUpperCase())}</span><span class="pill grey">BP ${esc(ext.business_partner)}</span><span class="pill grey">CA ${esc(ext.contract_account)}</span></div>` : ''}
+      <div class="plug-badges">
+        ${statBadge(x.checks, 'debt review', 'NCA s86')}
+        ${statBadge(x.checks, 's129', 'NCA s129')}
+        ${statBadge(x.checks, 'prescription', 'NCA s126B')}
+        <span class="pill ${popiaOk ? '' : 'amber'}">POPIA: ${popiaOk ? 'CONSENTED' : 'NO DIGITAL'}</span>
+      </div>
+      <div class="card" style="background:var(--soft);border:0;padding:10px 12px;margin-top:8px">
+        <div class="small muted">Lawful Next Best Action · P(pay) ${pct(x.p_pay)}</div>
+        <div style="font-size:15px;font-weight:700">${esc(x.label)}</div>
+        <div class="small">${esc(x.team)} · Arrears ${R(a.arrears)} · DPD ${a.dpd}</div>
+      </div>
+      <div style="margin-top:10px"><div class="small muted" style="font-weight:600;margin-bottom:4px">Top Reason Codes</div>
+        ${(x.reasons||[]).slice(0,4).map(r => `<div class="reason" style="font-size:12px"><span>${esc(r.label)}</span><div class="rb"><i style="${r.impact>=0?'left:50%':'right:50%'};width:${Math.abs(r.impact)/maxImp*50}%;background:${r.impact>=0?'#1d8a6f':'#b4342f'}"></i></div></div>`).join('')}
+      </div>
+    </div>
+    <div class="card" style="padding:12px 14px;margin-bottom:10px">
+      <h2 style="font-size:13px;margin:0 0 6px">Guarded Live Copilot</h2>
+      <div id="pBrief" class="small muted" style="margin-bottom:8px">Loading pre-call brief…</div>
+      <div class="chips" id="pChips">${["I lost my job and I'm struggling","I'm under debt review","This isn't my debt, I dispute it","I can pay R500 on Friday"].map(c=>`<button type="button" class="chip">${esc(c)}</button>`).join('')}</div>
+      <div style="display:flex;gap:6px"><input type="text" id="pUtt" placeholder="Customer utterance…" style="flex:1;font-size:12px"><button type="button" class="btn sm" id="pSugBtn">Suggest</button></div>
+      <div id="pSug" style="margin-top:6px"></div>
+      <div style="margin-top:8px"><button type="button" class="btn ghost sm" id="pWrapBtn">Generate Call Wrap-up</button><div id="pWrap" style="margin-top:6px"></div></div>
+    </div>
+    <div class="card" style="padding:12px 14px">
+      <h2 style="font-size:13px;margin:0 0 6px">HITL &amp; Audit Status</h2>
+      <div class="plug-badges">
+        <span class="pill ${wf.arrangement ? ST_CLS(wf.arrangement.state) : 'grey'}">PTP: ${esc(wf.arrangement ? wf.arrangement.state : 'NONE')}</span>
+        <span class="pill ${wf.aod ? ST_CLS(wf.aod.status) : 'grey'}">AOD: ${esc(wf.aod ? wf.aod.status : 'NONE')}</span>
+        <span class="pill ${wf.handover ? ST_CLS(wf.handover.status) : 'grey'}">Handover: ${esc(wf.handover ? wf.handover.status : 'NONE')}</span>
+      </div>
+      <div class="mono" style="margin-top:6px">Chain head: ${esc((ver.head_hash||'').slice(0,28))}… (${ver.checked_records} recs)</div>
+    </div>`;
+  $('#pAccSel').onchange = e => renderPluginSidebar(e.target.value);
+  let pTx = [];
+  api(`/api/account/${encodeURIComponent(a.account_id)}/copilot/brief`, {}).then(b => {
+    $('#pBrief').innerHTML = `<b>${esc(b.headline)}</b><ul style="margin:4px 0;padding-left:16px">${(b.talking_points||[]).slice(0,3).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+  });
+  root.querySelectorAll('#pChips .chip').forEach(ch => ch.onclick = () => { $('#pUtt').value = ch.textContent; $('#pSugBtn').click(); });
+  $('#pSugBtn').onclick = async () => {
+    const u = $('#pUtt').value.trim(); if (!u) return;
+    const r = await api(`/api/account/${encodeURIComponent(a.account_id)}/copilot/suggest`, {transcript: pTx, utterance: u});
+    pTx.push({role:'customer', text:u}, {role:'agent', text:r.suggested_reply});
+    $('#pUtt').value = '';
+    $('#pSug').innerHTML = `<div class="msg" style="font-size:12px"><b>${esc(r.intent)}</b> (${esc(r.delivery_path||r.source)}): ${esc(r.suggested_reply)}</div>${(r.signals||[]).map(s=>`<div class="sig">${esc(s.signal)}: ${esc(s.action)}</div>`).join('')}`;
+  };
+  $('#pWrapBtn').onclick = async () => {
+    const w = await api(`/api/account/${encodeURIComponent(a.account_id)}/copilot/wrapup`, {transcript: pTx, notes: ''});
+    $('#pWrap').innerHTML = `<div class="small"><b>${esc(w.outcome_code)}</b> · ${esc(w.summary)}</div>`;
+  };
+}
+
+initAuth().then(() => {
+  if (IS_PLUGIN_MODE) {
+    document.body.classList.add('plugin-mode');
+    const aid = new URLSearchParams(location.search).get('account_id');
+    renderPluginSidebar(aid);
+    return;
+  }
+  refreshHitlCount();
+  refreshPluginInspector();
+  api('/api/genai/status').then(g => { $('#genai').textContent = g.provider === 'claude' ? 'LLM copilot (' + g.model + ')' : 'Offline rules copilot'; });
+  loadSummary().then(runSim);
+});
+</script>
+</body>
+</html>
