@@ -95,6 +95,8 @@ HARD_STOPS = [
      "No direct collection or enforcement; deal through the debt counsellor."),
     ("disputed", "Debt disputed by customer", "Dispute Resolution",
      "Suspend collections until the dispute is resolved."),
+    ("legal_rep_notified", "Legal representative notified (CFDC)", "Legal Liaison",
+     "Stop direct debtor contact; route all communications strictly to the appointed legal representative."),
 ]
 
 VOICE = {"call", "arrangement"}
@@ -139,11 +141,22 @@ def evaluate(account: dict, today: date, policy: dict = DEFAULT_POLICY) -> dict:
     flags = account["flags"]
 
     for flag, label, team, action in HARD_STOPS:
-        if flags.get(flag):
+        is_set = bool(flags.get(flag) or (flag == "legal_rep_notified" and account.get("legal_rep_notified")))
+        if is_set:
             checks.append({"rule": label, "status": "fail", "detail": action})
             hard_stop = hard_stop or {"reason": label, "team": team, "action": action}
+            if flag == "legal_rep_notified":
+                for t in OUTBOUND:
+                    blocked.setdefault(t, "Direct debtor contact blocked (Debt Collectors Act / CFDC Code): route strictly to debtor's legal representative")
         else:
             checks.append({"rule": label, "status": "pass", "detail": "Not applicable"})
+
+    # POPIA Section 71 contest hold: pause automated escalation while human review is open
+    if flags.get("popia_s71_contest") or account.get("popia_s71_paused"):
+        for t in ("s129", "legal", "dca"):
+            blocked.setdefault(t, "Automated escalation paused: open POPIA Section 71 human-review contest")
+        checks.append({"rule": "POPIA s71 contest hold", "status": "warn",
+                       "detail": "Open POPIA s71 representation/contest: automated escalation paused pending human reviewer decision."})
 
     # Prescription (NCA s126B; respects prescription_interrupted_date if supplied)
     limit = policy["prescription_days_mortgage"] if account["product"] == "HL" else policy["prescription_days"]

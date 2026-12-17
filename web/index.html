@@ -7,9 +7,9 @@
 <style>
 :root{--bg:#f5f6f4;--panel:#fff;--ink:#17201c;--muted:#5d6a64;--line:#e2e6e3;--brand:#0f5c4a;--brand-2:#1d8a6f;--soft:#e7f2ee;
 --amber:#b7791f;--amber-soft:#fdf3e1;--red:#b4342f;--red-soft:#fbe9e7;--blue:#2f5d8a;--grey:#9aa5a0}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
-.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
-nav{background:#10231d;color:#cfe0d9;padding:20px 14px;position:sticky;top:0;height:100vh}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);overflow-x:hidden}
+.app{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh}
+nav{background:#10231d;color:#cfe0d9;padding:18px 12px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
 nav .logo{font-weight:700;font-size:18px;color:#fff;margin:0 8px 2px}nav .sub{font-size:12px;color:#8fb0a4;margin:0 8px 24px}
 nav button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:9px 10px;border-radius:6px;font:inherit;cursor:pointer;margin-bottom:2px}
 nav button:hover{background:#1b362d}
@@ -20,11 +20,11 @@ nav button:hover{background:#1b362d}
 .ms{display:grid;grid-template-columns:130px 120px 1fr;gap:8px;font-size:12px;padding:5px 0;border-bottom:1px dashed var(--line)}
 .receipt{font-family:Consolas,monospace;font-size:11px;background:#f3f8f6;border:1px solid #cfe3db;border-radius:6px;padding:6px 8px;margin-top:8px;word-break:break-all}
 .hitlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px}nav button.active{background:#1d8a6f;color:#fff}
-nav .foot{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-top:1px solid #1f3a31;color:#cfe0d9;font-size:13px}
+nav .foot{position:sticky;bottom:0;margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-top:1px solid #1f3a31;color:#cfe0d9;font-size:13px;background:rgba(12,30,28,.96);backdrop-filter:blur(6px)}
 nav .foot .gear{background:none;border:0;color:#cfe0d9;font-size:20px;cursor:pointer;width:auto;padding:2px 6px;margin:0}nav .foot .gear:hover{color:#fff;background:#1b362d}
 #settings{position:fixed;left:14px;bottom:64px;width:330px;max-height:84vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:14px 16px;z-index:65;display:none;font-size:13px}
 #settings div{margin:6px 0}#settings b{display:block;font-size:11px;color:var(--muted);font-weight:600}
-main{padding:24px 28px;max-width:1400px}
+main{padding:24px 28px;max-width:1400px;min-width:0;width:100%}
 h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 12px}.lede{color:var(--muted);margin:0 0 20px}
 .grid{display:grid;gap:16px}.k4{grid-template-columns:repeat(4,1fr)}.c2{grid-template-columns:1fr 1fr}.c32{grid-template-columns:3fr 2fr}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
@@ -151,7 +151,49 @@ body.desk-trade nav button.only-retail{display:none}
 .tc-desk-box{border-radius:14px;padding:14px 16px;border:1px solid #dbe4f0;background:#fff;box-shadow:0 6px 18px rgba(15,23,42,.05)}
 .tc-desk-box.att{border-top:4px solid #6d28d9}
 .tc-desk-box.dca{border-top:4px solid #0891b2}
-@media(max-width:1100px){.uw-grid,.flow-bar,.exec-grid{grid-template-columns:1fr}}
+/* v1.4 Vibrant 3D G.E.A.R. Governance, ISO IMS, SOX & 8-Connector Hub */
+.tbl-wrap{overflow-x:auto;max-width:100%}
+.gear-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:0 0 18px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 48%,#0d3b3e 100%);color:#f1f5f9;box-shadow:0 12px 28px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.16)}
+.gear-tile{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.gear-tile .gl{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:#a5b4fc;font-weight:700}
+.gear-tile .gv{font-size:21px;font-weight:800;color:#fff;margin:3px 0 2px;font-variant-numeric:tabular-nums}
+.gear-tile .gd{font-size:11px;color:#cbd5e1;line-height:1.3;word-break:break-word}
+.gauge-wrap{display:flex;align-items:center;gap:10px}
+.ks-btn{width:100%;margin-top:6px;padding:9px 10px;border-radius:12px;border:0;font:inherit;font-size:12px;font-weight:800;color:#fff;cursor:pointer;letter-spacing:.02em;transition:transform .12s,box-shadow .12s,filter .12s}
+.ks-btn.standby{background:linear-gradient(135deg,#059669 0%,#10b981 100%);box-shadow:0 4px 0 #047857,0 0 16px rgba(16,185,129,.45)}
+.ks-btn.engaged{background:linear-gradient(135deg,#dc2626 0%,#f43f5e 100%);box-shadow:0 4px 0 #991b1b,0 0 18px rgba(244,63,94,.65);animation:uwGlow 1.6s infinite}
+.ks-btn:hover{transform:translateY(-1px);filter:brightness(1.06)}.ks-btn:active{transform:translateY(2px)}.ks-btn:disabled{opacity:.5;cursor:not-allowed}
+.gov-pills{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.gov-pill{border:0;border-radius:999px;padding:9px 16px;font:inherit;font-size:12.5px;font-weight:750;color:#fff;cursor:pointer;transition:transform .14s,box-shadow .14s,filter .14s;opacity:.78}
+.gov-pill:hover{transform:translateY(-1px);opacity:1}
+.gov-pill.on{opacity:1;outline:3px solid rgba(15,23,42,.22);transform:translateY(-2px)}
+.gov-pill.p1{background:linear-gradient(135deg,#0f766e,#10b981);box-shadow:0 4px 0 #065f46}
+.gov-pill.p2{background:linear-gradient(135deg,#2563eb,#06b6d4);box-shadow:0 4px 0 #1d4ed8}
+.gov-pill.p3{background:linear-gradient(135deg,#7c3aed,#ec4899);box-shadow:0 4px 0 #5b21b6}
+.gov-pill.p4{background:linear-gradient(135deg,#d97706,#ef4444);box-shadow:0 4px 0 #b45309}
+.gov-pane{display:none}.gov-pane.on{display:block}
+.fw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.fw-card{border-radius:14px;padding:13px 15px;background:#fff;border:1px solid #dbe4f0;box-shadow:0 6px 16px rgba(15,23,42,.06);border-top:4px solid #10b981;transition:transform .14s,box-shadow .14s}
+.fw-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(15,23,42,.1)}
+.fw-card.cat-sa{border-top-color:#059669;box-shadow:0 6px 16px rgba(5,150,105,.12)}
+.fw-card.cat-gl{border-top-color:#7c3aed;box-shadow:0 6px 16px rgba(124,58,237,.12)}
+.fw-card.cat-iso{border-top-color:#0284c7;box-shadow:0 6px 16px rgba(2,132,199,.12)}
+.fw-card.warn{border-top-color:#dc2626;box-shadow:0 6px 16px rgba(220,38,38,.16)}
+.export-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#f8fafc,#eef2ff);border:1px solid #c7d2fe}
+.conn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.conn-card{border-radius:16px;padding:16px 18px;background:#fff;border:1px solid #dbe4f0;box-shadow:0 8px 20px rgba(15,23,42,.08);display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.conn-card:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(15,23,42,.12)}
+.conn-card::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#059669,#10b981)}
+.conn-card.acc-teal::before{background:linear-gradient(90deg,#0d9488,#06b6d4)}
+.conn-card.acc-cobalt::before{background:linear-gradient(90deg,#2563eb,#38bdf8)}
+.conn-card.acc-violet::before{background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.conn-card.acc-indigo::before{background:linear-gradient(90deg,#4338ca,#6366f1)}
+.conn-card.acc-amber::before{background:linear-gradient(90deg,#d97706,#f59e0b)}
+.conn-card.acc-rose::before{background:linear-gradient(90deg,#e11d48,#f43f5e)}
+.conn-card.acc-cyan::before{background:linear-gradient(90deg,#0891b2,#22d3ee)}
+.conn-out{background:#0f172a;color:#e2e8f0;border-radius:12px;padding:12px 14px;font-family:Consolas,monospace;font-size:11.5px;max-height:280px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+@media(max-width:1280px){.gear-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1100px){.uw-grid,.flow-bar,.exec-grid,.gear-strip{grid-template-columns:1fr}}
 @media(max-width:1000px){.k4,.c2,.c32{grid-template-columns:1fr}.app{grid-template-columns:1fr}nav{position:static;height:auto}nav .foot{display:none}}
 </style>
 </head>
@@ -174,6 +216,8 @@ body.desk-trade nav button.only-retail{display:none}
   <button data-view="tc_liaison" class="only-trade">3. Salvages &amp; Liaison Desk</button>
   <button data-view="tc_targets" class="only-trade">4. Trade Credit Targets</button>
   <button data-view="tc_queue" class="only-trade">Commercial B2B Queue</button>
+  <button data-view="gov_hub">G.E.A.R. Governance &amp; SOX</button>
+  <button data-view="conn_hub">Enterprise 8-Connector Hub</button>
   <button data-view="audit">Audit trail</button>
   <button data-view="training" class="only-retail">Training &amp; Tour</button>
   <div class="foot"><span class="who">Desigan Tharmen</span><button class="gear" id="gearBtn" title="Settings" aria-label="Settings">⚙</button></div>
@@ -487,6 +531,185 @@ body.desk-trade nav button.only-retail{display:none}
     <th>Account</th><th>Buyer</th><th>Stage</th><th class="num">Balance</th><th class="num">Arrears</th><th class="num">Reserve</th><th>Liaison Desk</th><th>Governance</th></tr></thead><tbody></tbody></table></div>
 </section>
 
+<section class="view" id="gov_hub">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+    <div>
+      <h1>Governance, ISO IMS &amp; SOX Command Centre</h1>
+      <p class="lede" style="margin-bottom:0">G.E.A.R. Executable Governance — 7-Standard ISO IMS, SOX 302/404/802 ICFR &amp; ITGC, and South African &amp; Global AI/Financial Mandates backed by SHA-256 cryptographic proof.</p>
+    </div>
+    <span class="pill" style="background:linear-gradient(135deg,#0f766e,#4f46e5);color:#fff;font-weight:700;padding:4px 12px">CollectIQ v1.4 · 17 Frameworks</span>
+  </div>
+  <div class="gear-strip" id="gearStrip"></div>
+  <div class="export-bar">
+    <a class="btn3d emerald" href="/api/governance/dossier?download=1" target="_blank" style="text-decoration:none">⬇ Download Board, ISO IMS &amp; SOX PBC Dossier (HTML)</a>
+    <a class="btn3d cobalt" href="/api/governance/dossier?format=json" target="_blank" style="text-decoration:none">{} View Dossier JSON</a>
+    <button type="button" class="btn3d violet" id="govAnchorBtn">⚓ Export External SHA-256 Anchor Receipt (JSON)</button>
+    <button type="button" class="btn3d amber" id="govVerifyBtn">✓ Verify Full Hash Chain</button>
+    <span class="small muted" id="govExportMsg" style="margin-left:auto"></span>
+  </div>
+  <div id="govAnchorOut" style="display:none;margin-bottom:14px"></div>
+  <div class="gov-pills" role="tablist">
+    <button type="button" class="gov-pill p1 on" data-gtab="gt_fw">17-Framework Crosswalk</button>
+    <button type="button" class="gov-pill p2" data-gtab="gt_iso">ISO IMS Workbench</button>
+    <button type="button" class="gov-pill p3" data-gtab="gt_sox">SOX 302 / 404 / 802 Workbench</button>
+    <button type="button" class="gov-pill p4" data-gtab="gt_ai">AI Ethics, POPIA s71 &amp; Cyber Incidents</button>
+  </div>
+  <div class="gov-pane on" id="gt_fw">
+    <div class="fw-grid" id="govFwGrid"></div>
+    <div class="card" style="margin-top:16px">
+      <h2>Live AI &amp; Model Inventory (ISO/IEC 42001:2023)</h2>
+      <div class="tbl-wrap" id="govModelTbl"></div>
+    </div>
+  </div>
+  <div class="gov-pane" id="gt_iso">
+    <div class="grid k4" id="isoStdCards" style="margin-bottom:16px;grid-template-columns:repeat(auto-fill,minmax(175px,1fr))"></div>
+    <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(135deg,#ecfeff,#f0fdf4);border-color:#99f6e4">
+      <div>
+        <h2 style="margin:0">ISO 22301:2019 (BCMS) — Offline-First Continuity Drill</h2>
+        <div class="small muted" id="bcmsMeta">Target RTO ≤ 15 min · Target RPO 0 committed transactions (SQLite WAL)</div>
+      </div>
+      <button type="button" class="btn3d emerald" id="runBcmsDrillBtn">▶ Run ISO 22301 Offline Continuity Drill</button>
+    </div>
+    <div id="bcmsDrillList" style="margin-bottom:16px"></div>
+    <div class="card" style="margin-bottom:16px">
+      <h2>Live Statement of Applicability (ISO/IEC 42001:2023 &amp; ISO/IEC 27001:2022)</h2>
+      <div class="tbl-wrap" id="isoSoaTbl"></div>
+    </div>
+    <div class="grid c2">
+      <div class="card">
+        <h2>ISO 31000:2018 — Enterprise Risk Register (6 Seeded Risks)</h2>
+        <div class="tbl-wrap" id="isoRiskTbl"></div>
+      </div>
+      <div class="card">
+        <h2>ISO 9001:2015 — CAPA Tracker (Maker-Checker)</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+          <input type="text" id="capaSrc" placeholder="Source (e.g. Internal QA)">
+          <input type="text" id="capaTitle" placeholder="CAPA title">
+          <input type="text" id="capaRoot" placeholder="Root cause">
+          <input type="text" id="capaCorr" placeholder="Corrective action">
+        </div>
+        <button type="button" class="btn3d cobalt" id="capaAddBtn" style="margin-bottom:10px">+ Log CAPA Item</button>
+        <div class="tbl-wrap" id="isoCapaTbl"></div>
+      </div>
+    </div>
+    <div class="grid c2" style="margin-top:16px">
+      <div class="card">
+        <h2>ISO/IEC 27701:2019 — DSAR &amp; Retention Log</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+          <input type="text" id="dsarAcc" placeholder="Account ID (e.g. ACC150000)" style="flex:1;min-width:140px">
+          <select id="dsarType"><option value="ACCESS">ACCESS</option><option value="CORRECTION">CORRECTION</option><option value="OBJECTION">OBJECTION</option><option value="ERASURE_CHECK">ERASURE_CHECK</option></select>
+          <button type="button" class="btn3d violet" id="dsarAddBtn">+ Log DSAR</button>
+        </div>
+        <div class="tbl-wrap" id="isoDsarTbl"></div>
+      </div>
+      <div class="card">
+        <h2>ISO 37301:2021 — Compliance Obligations &amp; Code Gates</h2>
+        <div class="tbl-wrap" id="isoOblTbl"></div>
+      </div>
+    </div>
+  </div>
+  <div class="gov-pane" id="gt_sox">
+    <div class="grid c2" style="margin-bottom:16px">
+      <div class="card">
+        <h2>SOX-CLOSE-01 — Seal Accounting Period &amp; Post-Close Adjustment</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <input type="text" id="soxPeriodKey" value="2026-11" placeholder="YYYY-MM" style="width:120px">
+          <button type="button" class="btn3d crimson" id="soxSealBtn">🔒 Seal Accounting Period</button>
+        </div>
+        <div class="tbl-wrap" id="soxPeriodTbl" style="margin-bottom:12px"></div>
+        <h3 style="font-size:13px;margin:8px 0 6px">Dual-Control Post-Close Adjustment (Sealed Periods)</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <input type="text" id="pcaPeriod" value="2026-11" placeholder="Sealed period (YYYY-MM)">
+          <input type="text" id="pcaMaker" value="agent.thabo" placeholder="Distinct maker_id">
+          <input type="number" id="pcaBefore" value="100000" placeholder="Before ZAR">
+          <input type="number" id="pcaAfter" value="115000" placeholder="After ZAR">
+          <input type="text" id="pcaReason" placeholder="Mandatory reason code" style="grid-column:span 2" value="AUDIT_RECLASS_01">
+        </div>
+        <button type="button" class="btn3d amber" id="soxPcaBtn" style="margin-top:8px">Approve Post-Close Adjustment</button>
+        <div id="soxPcaMsg" style="margin-top:6px"></div>
+      </div>
+      <div class="card">
+        <h2>SOX-SOD-01 — Segregation of Duties Conflict Matrix</h2>
+        <div class="small muted" id="soxSodMeta" style="margin-bottom:8px"></div>
+        <div class="tbl-wrap" id="soxSodTbl"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h2>SOX-AR-01 / SOX-RES-01 — Before/After ZAR Financial Event Ledger</h2>
+      <div class="tbl-wrap" id="soxFinTbl"></div>
+    </div>
+    <div class="grid c2">
+      <div class="card">
+        <h2>SOX-CHG-01 — ITGC Change Management Log</h2>
+        <div class="tbl-wrap" id="soxChgTbl"></div>
+      </div>
+      <div class="card">
+        <h2>SOX-UAR-01 &amp; SOX 302 Executive Sub-Certification</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button type="button" class="btn3d cobalt" id="soxUarCertBtn">✓ Certify Quarterly UAR</button>
+          <button type="button" class="btn3d violet" id="sox302Btn">✍ Sign SOX 302 Attestation</button>
+        </div>
+        <div id="sox302Msg" style="margin-bottom:8px"></div>
+        <div class="tbl-wrap" id="soxUarTbl"></div>
+        <div id="soxAttList" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+  <div class="gov-pane" id="gt_ai">
+    <div class="grid c2" style="margin-bottom:16px">
+      <div class="card">
+        <h2>POPIA Section 71 — Representation &amp; Human Override</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+          <input type="text" id="s71Acc" placeholder="Account ID (e.g. ACC150000)" style="width:150px">
+          <input type="text" id="s71Reason" placeholder="Contest reason / representation" style="flex:1;min-width:160px">
+          <button type="button" class="btn3d cobalt" id="s71AddBtn">Log Contest</button>
+        </div>
+        <div class="tbl-wrap" id="s71Tbl"></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <h2 style="margin:0">Fairness &amp; Bias Drift Audit (0.80–1.25 Band)</h2>
+          <button type="button" class="btn3d emerald" id="runFairBtn" style="padding:5px 12px;font-size:12px">Run Fairness Audit</button>
+        </div>
+        <div id="fairOut" class="small muted">Click "Run Fairness Audit" to compute deterministic Disparate Impact Ratios across balance tiers, synthetic regions, and entity types.</div>
+      </div>
+    </div>
+    <div class="grid c2">
+      <div class="card">
+        <h2>CFDC / GOI External Panel Fitness Register</h2>
+        <div class="tbl-wrap" id="govPanelTbl"></div>
+      </div>
+      <div class="card">
+        <h2>Joint Standard 2 — Cyber &amp; Operational Incidents</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+          <input type="text" id="incTitle" placeholder="Incident title" style="flex:1;min-width:150px">
+          <select id="incSev"><option value="LOW">LOW</option><option value="MEDIUM" selected>MEDIUM</option><option value="HIGH">HIGH</option><option value="CRITICAL">CRITICAL</option></select>
+          <button type="button" class="btn3d crimson" id="incAddBtn">Log Incident</button>
+        </div>
+        <div class="tbl-wrap" id="govIncTbl"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="conn_hub">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+    <div>
+      <h1>Universal 8-Connector Enterprise Hub</h1>
+      <p class="lede" style="margin-bottom:0">Unified, strictly white-label enterprise integration bus preserving verified SAP S/4HANA FI-CA &amp; FSCM adapters alongside Collections Core, Legal Matter, Credit Insurance Core, Predictive Dialer, Payment/Mandate Rail, and Bureau/CIPC Trace.</p>
+    </div>
+    <span class="pill" id="connSapPill" style="background:linear-gradient(135deg,#059669,#0284c7);color:#fff;font-weight:700;padding:5px 12px">8 / 8 Adapters Ready</span>
+  </div>
+  <div class="conn-grid" id="connGrid"></div>
+  <div class="card" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+      <h2 style="margin:0">Live Connector Dry-Run / Sync Response &amp; SHA-256 Receipt</h2>
+      <span class="small muted" id="connOutMeta">Select any adapter card to run a zero-mutation dry-run or execute a sample sync.</span>
+    </div>
+    <div id="connOut" class="conn-out">Ready. Zero external network calls performed; all 8 adapters execute deterministically offline.</div>
+  </div>
+</section>
+
 <section class="view" id="training">
   <h1>Training & Tour</h1>
   <p class="lede">A 2:30 guided tour of the live product, plus five South African collections scenarios scored by the same rules and guardrails that run in production.</p>
@@ -605,6 +828,8 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (b.dataset.view==='hitl') loadHitl();
   if (b.dataset.view==='retail_ops' || b.dataset.view==='retail_targets') loadRetailOps();
   if (['tc_uw','tc_mit','tc_liaison','tc_targets','tc_queue'].includes(b.dataset.view)) loadTradeCreditDesk(b.dataset.view);
+  if (b.dataset.view==='gov_hub') loadGovernanceHub();
+  if (b.dataset.view==='conn_hub') loadConnectorHub();
 });
 
 function hbars(rows, fmt, color='#1d8a6f'){
@@ -847,7 +1072,7 @@ $('#publish').onclick = async () => {
   await loadSummary(); toast('Strategy published: work queue re-optimised');
 };
 
-const EV = {STRATEGY_PUBLISH:'', OUTCOME_RECORDED:'', POLICY_OVERRIDE:'amber', OVERRIDE_BLOCKED:'red', PORTFOLIO_UPLOADED:'', PORTFOLIO_RESET:'grey', AUTH_LOGIN:'grey', AUTH_LOGOUT:'grey', AUTH_DENIED:'red', PLUGIN_SYNC:'', WEBHOOK_REGISTERED:'grey', WEBHOOK_DELIVERED:'', COPILOT_CALL:'grey', SPECIALIST_ROUTE:'red', TRAINING_ATTEMPT:'grey', PTP_CREATED:'', FOLLOWUP_EXECUTED:'grey', AOD_DRAFTED:'amber', HANDOVER_DRAFTED:'amber', AOD_HITL_DECISION:'', HANDOVER_HITL_DECISION:'', UW_CASE_CREATED:'', UW_SOP_UPDATED:'grey', UW_ESCALATED:'amber', UW_DECISION_RECORDED:'', UW_LIMIT_SUSPENDED:'red', UW_LIMIT_REINSTATED:'', MITIGATION_STAGE_UPDATED:'amber', MITIGATION_SETTLED:'', CLAIMS_RECON_SAVED:'', LIAISON_HANDOVER_LOGGED:'amber', TRACING_ACTION_LOGGED:'grey', DIALER_SESSION_UPDATED:'grey', VERIFICATION_SIGNED_OFF:''};
+const EV = {STRATEGY_PUBLISH:'', OUTCOME_RECORDED:'', POLICY_OVERRIDE:'amber', OVERRIDE_BLOCKED:'red', PORTFOLIO_UPLOADED:'', PORTFOLIO_RESET:'grey', AUTH_LOGIN:'grey', AUTH_LOGOUT:'grey', AUTH_DENIED:'red', PLUGIN_SYNC:'', WEBHOOK_REGISTERED:'grey', WEBHOOK_DELIVERED:'', COPILOT_CALL:'grey', SPECIALIST_ROUTE:'red', TRAINING_ATTEMPT:'grey', PTP_CREATED:'', FOLLOWUP_EXECUTED:'grey', AOD_DRAFTED:'amber', HANDOVER_DRAFTED:'amber', AOD_HITL_DECISION:'', HANDOVER_HITL_DECISION:'', UW_CASE_CREATED:'', UW_SOP_UPDATED:'grey', UW_ESCALATED:'amber', UW_DECISION_RECORDED:'', UW_LIMIT_SUSPENDED:'red', UW_LIMIT_REINSTATED:'', MITIGATION_STAGE_UPDATED:'amber', MITIGATION_SETTLED:'', CLAIMS_RECON_SAVED:'', LIAISON_HANDOVER_LOGGED:'amber', TRACING_ACTION_LOGGED:'grey', DIALER_SESSION_UPDATED:'grey', VERIFICATION_SIGNED_OFF:'', AI_KILL_SWITCH_ENGAGED:'red', AI_KILL_SWITCH_DISENGAGED:'', PANEL_HANDOVER_BLOCKED:'red', POPIA_S71_CONTEST_LOGGED:'amber', POPIA_S71_CONTEST_RESOLVED:'', FAIRNESS_AUDIT_EXECUTED:'grey', ISO_DSAR_LOGGED:'amber', ISO_DSAR_COMPLETED:'', ISO_CAPA_CREATED:'amber', ISO_CAPA_UPDATED:'', ISO_RISK_UPDATED:'grey', ISO_BCMS_DRILL_PASSED:'', ISO_BCMS_DRILL_FAILED:'red', SOX_SOD_VIOLATION_BLOCKED:'red', SOX_PERIOD_SEALED:'amber', SOX_SEALED_PERIOD_MUTATION_BLOCKED:'red', SOX_POST_CLOSE_ADJUSTMENT_APPROVED:'amber', SOX_CHANGE_LOGGED:'', SOX_UAR_CREATED:'grey', SOX_UAR_CERTIFIED:'', SOX_302_ATTESTATION:'', HASH_ANCHOR_EXPORTED:'grey', CYBER_INCIDENT_LOGGED:'red', CYBER_INCIDENT_UPDATED:'amber', CONNECTOR_HUB_SYNC:''};
 function auditDetail(r){
   const d = r.details || {};
   switch (r.event_type) {
@@ -879,6 +1104,14 @@ function auditDetail(r){
     case 'TRACING_ACTION_LOGGED': return `${esc(d.status)} · DPD ${d.dpd} · arrears ${R(d.arrears||0)}`;
     case 'DIALER_SESSION_UPDATED': return `Dialer pacing switched to ${esc(d.mode)}`;
     case 'VERIFICATION_SIGNED_OFF': return `${esc(d.desk)} · ${esc(d.consultant)} (${d.accuracy_pct}% accuracy) · “${esc(d.coaching_note)}”`;
+    case 'AI_KILL_SWITCH_ENGAGED': case 'AI_KILL_SWITCH_DISENGAGED': return `<b>${r.event_type.includes('ENGAGED') && !r.event_type.includes('DIS') ? 'ENGAGED' : 'DISENGAGED'}</b> · ${esc(d.reason||'')}`;
+    case 'SOX_PERIOD_SEALED': return `Period <b>${esc(d.period_key)}</b> sealed · snapshot ${esc((d.period_head_hash||'').slice(0,12))}…`;
+    case 'SOX_SEALED_PERIOD_MUTATION_BLOCKED': return `<b>BLOCKED</b> · sealed period ${esc(d.period_key)} (${esc(d.action)})`;
+    case 'SOX_SOD_VIOLATION_BLOCKED': return `<b>SoD BLOCKED</b> · ${esc(d.action)} — ${esc(d.reason||'')}`;
+    case 'SOX_POST_CLOSE_ADJUSTMENT_APPROVED': return `Period ${esc(d.period_key)} · Δ ${R(d.delta_zar||0)} · maker ${esc(d.maker_id)} · ${esc(d.reason_code)}`;
+    case 'SOX_302_ATTESTATION': return `Period ${esc(d.period_key)} · ${d.checked_records} recs · head ${esc((d.head_hash||'').slice(0,12))}…`;
+    case 'ISO_BCMS_DRILL_PASSED': return `${esc(d.drill_id)} · RTO ${d.rto_actual_minutes} min · RPO ${esc(d.rpo_actual)}`;
+    case 'CONNECTOR_HUB_SYNC': return `${esc(d.adapter_id)} · ${d.record_count} rec(s) · ${d.sox_events_count||0} SOX diff(s)`;
     case 'AUTH_LOGIN': case 'AUTH_LOGOUT': return `Role ${esc(d.role)}`;
     case 'AUTH_DENIED': return `<b>DENIED</b> · ${esc(d.action)} (${esc(d.reason || ('requires ' + (d.required||[]).join('/')))})`;
     default: return `${esc(d.outcome)}${d.amount ? ' ' + R(d.amount) : ''} (recommended ${TL[d.recommended] || esc(d.recommended)}) ${esc(d.note)}`;
@@ -1242,6 +1475,8 @@ function applyRoleUI(){
   if (document.querySelector('#tc_uw.active')) renderUwWorkbench();
   if (document.querySelector('#tc_mit.active') || document.querySelector('#tc_liaison.active') || document.querySelector('#tc_targets.active')) loadTradeCreditDesk();
   if (document.querySelector('#retail_ops.active') || document.querySelector('#retail_targets.active')) loadRetailOps();
+  if (document.querySelector('#gov_hub.active')) loadGovernanceHub();
+  if (document.querySelector('#conn_hub.active')) loadConnectorHub();
 }
 
 $('#uploadBookBtn').onclick = () => { $('#uploadErr').innerHTML = ''; $('#uploadModal').classList.add('open'); };
@@ -1866,6 +2101,270 @@ async function submitDailySignoff(desk, cSel, aSel, nSel){
 }
 $('#tcSignSubmit').onclick = () => submitDailySignoff('TRADE_CREDIT', '#tcSignConsultant', '#tcSignAcc', '#tcSignNote');
 $('#rSignSubmit').onclick = () => submitDailySignoff('RETAIL_NCA', '#rSignConsultant', '#rSignAcc', '#rSignNote');
+
+// -------------------------------------------------- v1.4 G.E.A.R. Governance, ISO IMS, SOX & 8-Connector Hub
+let GOV_DATA = null;
+document.querySelectorAll('.gov-pill').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.gov-pill').forEach(x => x.classList.toggle('on', x === btn));
+  document.querySelectorAll('.gov-pane').forEach(p => p.classList.toggle('on', p.id === btn.dataset.gtab));
+});
+
+function gaugeSvg(val){
+  const v = Math.max(0, Math.min(100, +val || 0));
+  const r = 20, c = 2 * Math.PI * r, off = c * (1 - v / 100);
+  const col = v >= 95 ? '#10b981' : v >= 85 ? '#f59e0b' : '#ef4444';
+  return `<svg width="50" height="50" viewBox="0 0 50 50" aria-hidden="true">
+    <circle cx="25" cy="25" r="${r}" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="5.5"/>
+    <circle cx="25" cy="25" r="${r}" fill="none" stroke="${col}" stroke-width="5.5" stroke-linecap="round"
+      stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 25 25)"/>
+  </svg>`;
+}
+
+async function loadGovernanceHub(){
+  const d = await api('/api/governance/overview');
+  if (!d || d.error) return;
+  GOV_DATA = d;
+  const ro = AUTH.role === 'AUDITOR', isApp = AUTH.role === 'APPROVER' || !AUTH.authenticated;
+  const iso = d.iso_ims_summary, sox = d.sox_summary, ks = d.kill_switch, anc = d.anchor_receipt, p71 = d.popia_s71;
+  $('#gearStrip').innerHTML = `
+    <div class="gear-tile">
+      <div class="gl">G.E.A.R. Maturity</div>
+      <div class="gauge-wrap">${gaugeSvg(d.gear_maturity_score_pct)}<div><div class="gv">${d.gear_maturity_score_pct.toFixed(1)}%</div><div class="gd">17-framework score</div></div></div>
+    </div>
+    <div class="gear-tile">
+      <div class="gl">7-ISO IMS Score</div>
+      <div class="gv">${iso.consolidated_ims_readiness_pct.toFixed(1)}%</div>
+      <div class="gd">${iso.soa_verified}/${iso.soa_total} SoA verified</div>
+    </div>
+    <div class="gear-tile">
+      <div class="gl">SOX 404 Controls</div>
+      <div class="gv">${sox.controls_passed} / ${sox.controls_total}</div>
+      <div class="gd">${sox.open_deficiencies} open · ${sox.sod_violations_blocked} SoD blocked</div>
+    </div>
+    <div class="gear-tile">
+      <div class="gl">POPIA s71 Override</div>
+      <div class="gv">${p71.meaningful_human_override_rate_pct.toFixed(1)}%</div>
+      <div class="gd">${p71.resolved_count} resolved · ${p71.open_count} open</div>
+    </div>
+    <div class="gear-tile">
+      <div class="gl">Emergency AI Kill Switch</div>
+      <button type="button" class="ks-btn ${ks.engaged?'engaged':'standby'}" id="ksToggleBtn" ${isApp?'':'disabled'}>${ks.engaged?'● ENGAGED (Rules-Only)':'● STANDBY (Click to Halt)'}</button>
+      <div class="gd">${ks.engaged?'LLM & propensity overrides off':'APPROVER emergency stop'}</div>
+    </div>
+    <div class="gear-tile">
+      <div class="gl">SHA-256 Anchor Hash</div>
+      <div class="gv" style="font-size:13px;font-family:Consolas,monospace">${esc((anc.head_hash||'').slice(0,16))}…</div>
+      <div class="gd">${anc.checked_records} recs · Merkle ${esc((anc.merkle_root||'').slice(0,10))}…</div>
+    </div>`;
+  $('#ksToggleBtn').onclick = async () => {
+    const r = await post('/api/governance/kill-switch', {engaged: !ks.engaged, reason: !ks.engaged ? 'Engaged from Command Centre' : 'Restored from Command Centre'});
+    if (!r.ok) { toast(r.data.error || 'Kill switch requires APPROVER'); return; }
+    toast(r.data.kill_switch.engaged ? 'AI Kill Switch ENGAGED — pure statutory rules active' : 'AI Kill Switch DISENGAGED');
+    await loadSummary(); await loadGovernanceHub();
+  };
+
+  // 17-Framework Crosswalk + Models
+  $('#govFwGrid').innerHTML = (d.frameworks || []).map(f => {
+    const catCls = f.status !== 'VERIFIED' ? 'warn' : f.category === 'SA Mandate' ? 'cat-sa' : f.category === 'Global Standard' ? 'cat-gl' : 'cat-iso';
+    const badge = f.category === 'SA Mandate' ? '#059669' : f.category === 'Global Standard' ? '#7c3aed' : '#0284c7';
+    return `<div class="fw-card ${catCls}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px">
+        <span class="pill" style="background:${badge};color:#fff;font-size:10.5px">${esc(f.category)}</span>
+        <span class="pill ${f.status==='VERIFIED'?'':'red'}">${f.score_pct.toFixed(0)}% · ${esc(f.status)}</span>
+      </div>
+      <div style="font-weight:750;font-size:13.5px;margin-bottom:4px">${esc(f.name)}</div>
+      <div class="small muted">${esc(f.evidence)}</div>
+    </div>`;
+  }).join('');
+  $('#govModelTbl').innerHTML = `<table><thead><tr><th>Model ID</th><th>Risk Tier</th><th>Accountable Owner</th><th>Vendor Risk</th><th>AIIA Status</th><th>Next Review</th><th>Version Hash</th></tr></thead><tbody>` +
+    (d.models || []).map(m => `<tr><td><code>${esc(m.model_id)}</code></td><td><span class="pill grey">${esc(m.risk_tier)}</span></td><td>${esc(m.accountable_owner)}</td><td><span class="pill">${esc(m.vendor_concentration_risk)}</span></td><td>${esc(m.aiia_status)}</td><td class="small">${esc(m.next_review_due)}</td><td class="mono">${esc(m.version_hash.slice(0,14))}…</td></tr>`).join('') + '</tbody></table>';
+
+  // ISO IMS Workbench
+  $('#isoStdCards').innerHTML = (iso.standards || []).map(s => `<div class="card kpi" style="border-top:4px solid #0284c7;padding:12px 14px">
+    <div class="l">${esc(s.short)}</div><div class="v" style="font-size:20px">${s.score_pct.toFixed(0)}%</div>
+    <div class="d small muted">${esc(s.detail)}</div></div>`).join('');
+  $('#bcmsDrillList').innerHTML = (d.iso_drills || []).slice(0, 3).map(dr => `<div class="wh-item">
+    <b>${esc(dr.drill_id)}</b> · <span class="pill ${dr.status==='PASSED'?'':'red'}">${esc(dr.status)}</span> · RTO ${dr.rto_actual_minutes} min (target ≤ ${dr.rto_target_minutes} min) · RPO ${esc(dr.rpo_actual)} · by ${esc(dr.executed_by)} · ${esc(dr.executed_at_utc.slice(0,19))}
+  </div>`).join('');
+  $('#isoSoaTbl').innerHTML = `<table><thead><tr><th>Standard</th><th>Clause</th><th>Control</th><th>Status</th><th>Live Runtime Evidence</th></tr></thead><tbody>` +
+    (d.iso_soa.controls || []).map(c => `<tr><td class="small">${esc(c.standard)}</td><td><code>${esc(c.clause)}</code></td><td><b>${esc(c.title)}</b></td><td><span class="pill ${c.status==='IMPLEMENTED_VERIFIED'?'':'amber'}">${esc(c.status)}</span></td><td class="small muted">${esc(c.evidence)}</td></tr>`).join('') + '</tbody></table>';
+  $('#isoRiskTbl').innerHTML = `<table><thead><tr><th>ID</th><th>Domain &amp; Risk</th><th class="num">Inh</th><th class="num">Res</th><th>Appetite</th></tr></thead><tbody>` +
+    (d.iso_risks || []).map(r => `<tr><td><code>${esc(r.risk_id)}</code></td><td class="small"><b>${esc(r.domain)}</b>: ${esc(r.title)}</td><td class="num">${r.inherent_score}</td><td class="num"><b>${r.residual_score}</b></td><td><span class="pill ${r.appetite_status==='WITHIN_APPETITE'?'':'red'}">${esc(r.appetite_status.replace('_',' '))}</span></td></tr>`).join('') + '</tbody></table>';
+  $('#isoCapaTbl').innerHTML = `<table><thead><tr><th>ID</th><th>Title / Owner</th><th>Status</th><th>Action</th></tr></thead><tbody>` +
+    (d.iso_capa || []).map(c => `<tr><td><code>${esc(c.capa_id)}</code></td><td class="small"><b>${esc(c.title || c.source)}</b><div class="muted">Owner: ${esc(c.owner_id)} · Due ${esc(c.due_date)}</div></td>
+      <td><span class="pill ${c.status==='VERIFIED_CLOSED'?'':'amber'}">${esc(c.status)}</span></td>
+      <td>${c.status!=='VERIFIED_CLOSED'?`<button type="button" class="btn ghost sm" data-capaver="${esc(c.capa_id)}" ${ro?'disabled':''}>Verify-Close</button>`:`<span class="small muted">${esc(c.effectiveness_verified_by)}</span>`}</td></tr>`).join('') + '</tbody></table>';
+  document.querySelectorAll('[data-capaver]').forEach(btn => btn.onclick = async () => {
+    const r = await post(`/api/governance/iso/capa/${encodeURIComponent(btn.dataset.capaver)}/status`, {status:'VERIFIED_CLOSED', note:'Effectiveness verified'});
+    if (!r.ok) { toast(r.data.error || 'CAPA verification blocked'); return; }
+    toast(`CAPA ${btn.dataset.capaver} verified closed · audit #${r.data.receipt.seq}`); loadGovernanceHub();
+  });
+  $('#isoDsarTbl').innerHTML = `<table><thead><tr><th>ID</th><th>Account</th><th>Type</th><th>Retention</th><th>Status</th><th>Action</th></tr></thead><tbody>` +
+    (d.iso_dsar || []).map(x => `<tr><td><code>${esc(x.dsar_id)}</code></td><td class="small">${esc(x.account_id)}</td><td class="small">${esc(x.request_type)}</td>
+      <td class="small">${x.retention_override?'<span class="pill amber">7-Yr Hold</span>':'<span class="pill grey">Standard</span>'}</td>
+      <td><span class="pill ${x.status==='COMPLETED'?'':'amber'}">${esc(x.status)}</span></td>
+      <td>${x.status!=='COMPLETED'?`<button type="button" class="btn ghost sm" data-dsarok="${esc(x.dsar_id)}" ${ro?'disabled':''}>Complete</button>`:`<span class="small muted">${esc(x.completed_by)}</span>`}</td></tr>`).join('') + '</tbody></table>';
+  document.querySelectorAll('[data-dsarok]').forEach(btn => btn.onclick = async () => {
+    const r = await post(`/api/governance/iso/dsar/${encodeURIComponent(btn.dataset.dsarok)}/complete`, {note:'Processed under ISO 27701'});
+    if (!r.ok) { toast(r.data.error || 'Failed'); return; }
+    toast(`DSAR ${btn.dataset.dsarok} completed`); loadGovernanceHub();
+  });
+  $('#isoOblTbl').innerHTML = `<table><thead><tr><th>Framework</th><th>Code Gate</th><th>Status</th></tr></thead><tbody>` +
+    (d.iso_obligations || []).map(o => `<tr><td class="small"><b>${esc(o.framework)}</b><div class="muted">${esc(o.requirement)}</div></td><td class="mono">${esc(o.code_gate)}</td><td><span class="pill ${o.status==='COMPLIANT'?'':'amber'}">${esc(o.status)}</span></td></tr>`).join('') + '</tbody></table>';
+
+  // SOX Workbench
+  $('#soxPeriodTbl').innerHTML = `<table><thead><tr><th>Period</th><th>Status</th><th class="num">Net Adj (ZAR)</th><th>Sealed By / Hash</th></tr></thead><tbody>` +
+    (d.sox_periods || []).map(p => `<tr><td><code>${esc(p.period_key)}</code></td><td><span class="pill ${p.status==='SEALED'?'red':''}">${esc(p.status)}</span></td><td class="num">${R(p.total_adjustments_zar)}</td><td class="small muted">${p.sealed_by?`${esc(p.sealed_by)} · ${esc(p.period_head_hash.slice(0,10))}…`:'Open'}</td></tr>`).join('') + '</tbody></table>';
+  const sod = d.sox_sod_matrix;
+  $('#soxSodMeta').textContent = `${sod.control_id} · Status: ${sod.status} · Blocked SoD violations: ${sod.blocked_violation_count}`;
+  $('#soxSodTbl').innerHTML = `<table><thead><tr><th>Pair</th><th>Duty A</th><th>Duty B</th><th>Rule</th></tr></thead><tbody>` +
+    (sod.matrix || []).map(m => `<tr><td><code>${esc(m.pair_id)}</code></td><td class="small">${esc(m.duty_a)}</td><td class="small">${esc(m.duty_b)}</td><td><span class="pill red">${esc(m.conflict)}</span></td></tr>`).join('') + '</tbody></table>';
+  $('#soxFinTbl').innerHTML = `<table><thead><tr><th>Event</th><th>Control</th><th>Period</th><th>Account</th><th class="num">Before</th><th class="num">After</th><th class="num">Delta</th><th>Materiality</th><th>Maker / Checker</th></tr></thead><tbody>` +
+    (d.sox_financial_events || []).slice(0, 20).map(e => `<tr><td class="small"><b>${esc(e.event_type)}</b></td><td><code>${esc(e.control_id)}</code></td><td><code>${esc(e.accounting_period)}</code></td><td class="small">${esc(e.account_id||'—')}</td><td class="num">${R(e.before_value_zar)}</td><td class="num">${R(e.after_value_zar)}</td><td class="num"><b>${e.delta_zar>=0?'+':''}${R(e.delta_zar)}</b></td><td><span class="pill ${e.materiality_tier.startsWith('MATERIAL')?'amber':'grey'}">${e.materiality_tier.startsWith('MATERIAL')?'MATERIAL ≥R100k':'STANDARD'}</span></td><td class="small">${esc(e.maker_id)} / ${esc(e.checker_id||'—')}</td></tr>`).join('') + '</tbody></table>';
+  $('#soxChgTbl').innerHTML = `<table><thead><tr><th>Ticket</th><th>Category &amp; Summary</th><th>Req → Appr</th></tr></thead><tbody>` +
+    (d.sox_changes || []).slice(0, 10).map(c => `<tr><td><code>${esc(c.change_ticket_id)}</code></td><td class="small"><b>${esc(c.category)}</b>: ${esc(c.summary)}</td><td class="small">${esc(c.requested_by)} → <b>${esc(c.approved_by)}</b></td></tr>`).join('') + '</tbody></table>';
+  $('#soxUarTbl').innerHTML = `<table><thead><tr><th>Review</th><th>Quarter</th><th>Status</th><th>Certified By</th></tr></thead><tbody>` +
+    (d.sox_uar || []).slice(0, 6).map(u => `<tr><td><code>${esc(u.review_id)}</code></td><td>${esc(u.quarter)}</td><td><span class="pill ${u.status==='CERTIFIED'?'':'amber'}">${esc(u.status)}</span></td><td class="small">${esc(u.certified_by||'Pending')}</td></tr>`).join('') + '</tbody></table>';
+  $('#soxAttList').innerHTML = (d.sox_attestations || []).map(a => `<div class="wh-item"><b>${esc(a.attestation_id)}</b> · Period ${esc(a.period_key)} · signed by ${esc(a.attested_by)} · head <span class="mono">${esc(a.head_hash.slice(0,14))}…</span></div>`).join('') || '<div class="small muted">No SOX 302 executive attestations recorded yet.</div>';
+
+  // AI Ethics, POPIA s71, Panels, Incidents
+  $('#s71Tbl').innerHTML = (d.contests.contests || []).length ? `<table><thead><tr><th>ID</th><th>Account</th><th>Status</th><th>Action</th></tr></thead><tbody>` +
+    d.contests.contests.map(c => `<tr><td><code>${esc(c.contest_id)}</code></td><td class="small"><b>${esc(c.account_id)}</b><div class="muted">${esc(c.reason.slice(0,60))}</div></td>
+      <td><span class="pill ${c.status==='RESOLVED'?'':'amber'}">${esc(c.resolution_outcome || c.status)}</span></td>
+      <td>${c.status==='OPEN'?`<button type="button" class="btn ghost sm" data-s71res="${esc(c.contest_id)}" data-out="OVERRIDDEN_BY_HUMAN" ${isApp?'':'disabled'}>Override</button> <button type="button" class="btn ghost sm" data-s71res="${esc(c.contest_id)}" data-out="UPHELD_ORIGINAL" ${isApp?'':'disabled'}>Uphold</button>`:`<span class="small muted">${esc(c.resolved_by)}</span>`}</td></tr>`).join('') + '</tbody></table>' : '<div class="small muted">No POPIA s71 contests logged yet.</div>';
+  document.querySelectorAll('[data-s71res]').forEach(btn => btn.onclick = async () => {
+    const r = await post(`/api/governance/popia-s71/contest/${encodeURIComponent(btn.dataset.s71res)}/resolve`, {outcome: btn.dataset.out, resolution_reason: `Human reviewer resolution: ${btn.dataset.out}`});
+    if (!r.ok) { toast(r.data.error || 'Requires APPROVER'); return; }
+    toast(`Contest resolved (${btn.dataset.out}) · Override rate ${r.data.meaningful_human_override_rate_pct}%`); loadGovernanceHub();
+  });
+  $('#govPanelTbl').innerHTML = `<table><thead><tr><th>Panel</th><th>Type</th><th>B-BBEE</th><th>CFDC Expiry</th><th>GOI</th><th>Status</th></tr></thead><tbody>` +
+    (d.panels || []).map(p => `<tr><td class="small"><b>${esc(p.panel_name)}</b><div class="mono">${esc(p.cfdc_reg_number)}</div></td><td class="small">${esc(p.panel_type)}</td><td class="small">${esc(p.bbee_level)}</td><td class="small">${esc(p.cfdc_expiry_date)}</td><td>${p.goi_outsourcing_approved?'<span class="pill">YES</span>':'<span class="pill red">NO</span>'}</td><td><span class="pill ${p.compliant?'':'red'}">${p.compliant?'ACTIVE':'BLOCKED'}</span></td></tr>`).join('') + '</tbody></table>';
+  $('#govIncTbl').innerHTML = (d.incidents || []).length ? `<table><thead><tr><th>ID</th><th>Incident</th><th>Sev</th><th>24h Clock</th><th>Status</th></tr></thead><tbody>` +
+    d.incidents.map(i => `<tr><td><code>${esc(i.incident_id)}</code></td><td class="small"><b>${esc(i.title)}</b></td><td><span class="pill ${i.severity==='CRITICAL'||i.severity==='HIGH'?'red':'amber'}">${esc(i.severity)}</span></td><td class="small">${esc(i.notify_24h_due_utc.slice(0,16))}</td><td class="small">${esc(i.containment_status)}</td></tr>`).join('') + '</tbody></table>' : '<div class="small muted">No cyber or operational incidents logged.</div>';
+
+  ['#runBcmsDrillBtn','#capaAddBtn','#dsarAddBtn','#s71AddBtn','#incAddBtn'].forEach(sel => { if ($(sel)) $(sel).disabled = ro; });
+  ['#soxSealBtn','#soxPcaBtn','#soxUarCertBtn','#sox302Btn'].forEach(sel => { if ($(sel)) $(sel).disabled = !isApp; });
+}
+
+$('#govAnchorBtn').onclick = async () => {
+  const r = await post('/api/governance/anchor-export', {});
+  const data = r.ok ? r.data : await api('/api/governance/anchor-export');
+  $('#govAnchorOut').style.display = 'block';
+  $('#govAnchorOut').innerHTML = `<div class="conn-out">${esc(JSON.stringify(data, null, 2))}</div>`;
+  toast('External SHA-256 Hash Anchor Receipt exported (7-yr WORM ready)');
+};
+$('#govVerifyBtn').onclick = async () => {
+  const v = await api('/api/audit/verify');
+  $('#govExportMsg').innerHTML = v.valid ? `<span class="pill">✓ Verified · ${v.checked_records} records</span>` : `<span class="pill red">✗ Broken at #${v.first_invalid_seq}</span>`;
+  toast(v.valid ? `Full SHA-256 hash chain verified (${v.checked_records} records)` : 'Hash chain verification failed');
+};
+$('#runBcmsDrillBtn').onclick = async () => {
+  const r = await post('/api/governance/iso/bcms/drills', {});
+  if (!r.ok) { toast(r.data.error || 'Drill failed'); return; }
+  toast(`ISO 22301 Drill ${r.data.drill.status} · RTO ${r.data.drill.rto_actual_minutes} min`); loadGovernanceHub();
+};
+$('#capaAddBtn').onclick = async () => {
+  const r = await post('/api/governance/iso/capa', {source:$('#capaSrc').value, title:$('#capaTitle').value, root_cause:$('#capaRoot').value, corrective_action:$('#capaCorr').value});
+  if (!r.ok) { toast(r.data.error || 'Fill CAPA fields'); return; }
+  toast(`CAPA ${r.data.capa.capa_id} created`); loadGovernanceHub();
+};
+$('#dsarAddBtn').onclick = async () => {
+  const r = await post('/api/governance/iso/dsar', {account_id:$('#dsarAcc').value, request_type:$('#dsarType').value});
+  if (!r.ok) { toast(r.data.error || 'Enter account ID'); return; }
+  toast(`DSAR ${r.data.dsar.dsar_id} logged`); loadGovernanceHub();
+};
+$('#soxSealBtn').onclick = async () => {
+  const pk = $('#soxPeriodKey').value.trim();
+  const r = await post(`/api/governance/sox/periods/${encodeURIComponent(pk)}/seal`, {});
+  if (!r.ok) { toast(r.data.error || 'Seal failed'); return; }
+  toast(`Period ${pk} SEALED under SOX-CLOSE-01`); loadGovernanceHub();
+};
+$('#soxPcaBtn').onclick = async () => {
+  const pk = $('#pcaPeriod').value.trim();
+  const r = await post(`/api/governance/sox/periods/${encodeURIComponent(pk)}/post-close-adjustment`, {
+    maker_id:$('#pcaMaker').value.trim(), before_value_zar:+$('#pcaBefore').value, after_value_zar:+$('#pcaAfter').value, reason_code:$('#pcaReason').value.trim()
+  });
+  if (!r.ok) { $('#soxPcaMsg').innerHTML = `<div class="sig">${esc(r.data.error)}</div>`; return; }
+  $('#soxPcaMsg').innerHTML = receiptHtml(r.data.receipt);
+  toast(`Post-close adjustment approved · Δ ${R(r.data.event.delta_zar)}`); loadGovernanceHub();
+};
+$('#soxUarCertBtn').onclick = async () => {
+  const r = await post('/api/governance/sox/uar/certify', {notes:'Certified from SOX Workbench'});
+  if (!r.ok) { toast(r.data.error || 'Requires APPROVER'); return; }
+  toast(`Quarterly UAR ${r.data.review.review_id} certified`); loadGovernanceHub();
+};
+$('#sox302Btn').onclick = async () => {
+  const r = await post('/api/governance/sox/section-302/attest', {period_key:$('#soxPeriodKey').value.trim() || '2026-12'});
+  if (!r.ok) { toast(r.data.error || 'Requires APPROVER'); return; }
+  $('#sox302Msg').innerHTML = receiptHtml(r.data.receipt);
+  toast(`SOX 302 attestation ${r.data.attestation.attestation_id} signed`); loadGovernanceHub();
+};
+$('#s71AddBtn').onclick = async () => {
+  const r = await post('/api/governance/popia-s71/contest', {account_id:$('#s71Acc').value.trim(), reason:$('#s71Reason').value.trim()});
+  if (!r.ok) { toast(r.data.error || 'Failed to log contest'); return; }
+  toast(`POPIA s71 contest logged · automated escalation paused`); loadGovernanceHub();
+};
+$('#runFairBtn').onclick = async () => {
+  const r = await api('/api/governance/fairness');
+  if (!r || r.error) return;
+  const rows = [...(r.slices.balance_tier||[]), ...(r.slices.synthetic_region||[]), ...(r.slices.entity_type||[])];
+  $('#fairOut').innerHTML = `<div class="small muted" style="margin-bottom:6px">Sample: ${r.sample_size} · Flagged outside 0.80–1.25: <b>${r.flagged_count}</b></div>` +
+    rows.slice(0, 12).map(s => {
+      const w = Math.min(100, Math.round(s.disparate_impact_ratio / 1.5 * 100));
+      const col = s.warning ? '#dc2626' : '#10b981';
+      return `<div class="reason"><span>${esc(s.segment)} <span class="muted small">(${s.count})</span></span>
+        <div class="bar"><i style="width:${w}%;background:${col}"></i></div></div>
+        <div class="small muted" style="margin:-2px 0 4px">DIR ${s.disparate_impact_ratio} · P(pay) ${pct(s.avg_propensity)} · Esc ${pct(s.escalation_rate)}</div>`;
+    }).join('');
+  toast(`Fairness audit logged (FAIRNESS_AUDIT_EXECUTED)`);
+};
+$('#incAddBtn').onclick = async () => {
+  const r = await post('/api/governance/incidents', {title:$('#incTitle').value.trim(), severity:$('#incSev').value});
+  if (!r.ok) { toast(r.data.error || 'Enter title'); return; }
+  toast(`Incident ${r.data.incident.incident_id} logged · 24h/72h clocks started`); loadGovernanceHub();
+};
+
+async function loadConnectorHub(){
+  const d = await api('/api/connectors/hub');
+  if (!d || d.error) return;
+  const ro = AUTH.role === 'AUDITOR';
+  $('#connSapPill').textContent = `${d.adapter_count} / 8 Adapters Ready · ${d.sap_readiness.synced_external_accounts} External Synced`;
+  $('#connGrid').innerHTML = (d.adapters || []).map(a => `
+    <div class="conn-card acc-${esc(a.accent||'emerald')}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+        <span class="pill" style="font-size:10.5px;font-weight:700">${esc(a.badge)}</span>
+        <span class="pill grey" style="font-size:10.5px">${esc(a.direction)}</span>
+      </div>
+      <div>
+        <div style="font-size:16px;font-weight:800">${esc(a.name)}</div>
+        <div class="small muted">${esc(a.category)} · ${esc(a.protocol)}</div>
+      </div>
+      <div class="small" style="flex:1">${esc(a.description)}</div>
+      <div class="mono" style="font-size:10.5px">${esc(a.adapter_id)}</div>
+      <div class="small muted">Syncs: <b>${a.sync_count}</b> · Status: <span style="color:#059669;font-weight:700">HEALTHY</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+        <button type="button" class="btn3d cobalt" style="flex:1;padding:7px 10px;font-size:11.5px" data-cdry="${esc(a.adapter_id)}" ${ro?'disabled':''}>Run Live Dry-Run</button>
+        <button type="button" class="btn3d emerald" style="flex:1;padding:7px 10px;font-size:11.5px" data-csync="${esc(a.adapter_id)}" ${ro?'disabled':''}>Execute Sample Sync</button>
+      </div>
+    </div>`).join('');
+  document.querySelectorAll('[data-cdry]').forEach(btn => btn.onclick = async () => {
+    const id = btn.dataset.cdry;
+    $('#connOutMeta').textContent = `Running zero-mutation dry-run on ${id}…`;
+    const r = await post(`/api/connectors/hub/${encodeURIComponent(id)}/dry-run`, {use_sample: true});
+    $('#connOutMeta').textContent = `DRY-RUN · ${id} · HTTP ${r.status}`;
+    $('#connOut').textContent = JSON.stringify(r.data, null, 2);
+    toast(r.ok ? `Dry-run complete on ${id} (${r.data.valid_count} validated, 0 mutated)` : (r.data.error || 'Dry-run failed'));
+  });
+  document.querySelectorAll('[data-csync]').forEach(btn => btn.onclick = async () => {
+    const id = btn.dataset.csync;
+    $('#connOutMeta').textContent = `Executing sample sync on ${id}…`;
+    const r = await post(`/api/connectors/hub/${encodeURIComponent(id)}/sync`, {use_sample: true});
+    $('#connOutMeta').textContent = `SYNC · ${id} · HTTP ${r.status}${r.ok && r.data.receipt ? ' · seq #' + r.data.receipt.seq : ''}`;
+    $('#connOut').textContent = JSON.stringify(r.data, null, 2);
+    if (r.ok) { toast(`Synced ${r.data.synced_count} record(s) via ${id} · SHA-256 sealed`); await loadSummary(); await loadConnectorHub(); }
+    else { toast(r.data.error || 'Sync failed'); }
+  });
+}
 
 initAuth().then(() => {
   if (IS_PLUGIN_MODE) {

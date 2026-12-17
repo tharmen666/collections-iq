@@ -160,6 +160,208 @@ class Storage:
                     updated_at_utc TEXT NOT NULL,
                     payload_json   TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS model_inventory (
+                    model_id                  TEXT PRIMARY KEY,
+                    version_hash              TEXT NOT NULL,
+                    risk_tier                 TEXT NOT NULL,
+                    accountable_owner         TEXT NOT NULL,
+                    last_validated_utc        TEXT NOT NULL,
+                    next_review_due           TEXT NOT NULL,
+                    vendor_concentration_risk TEXT NOT NULL,
+                    aiia_status               TEXT NOT NULL,
+                    metadata_json             TEXT NOT NULL DEFAULT '{}'
+                );
+
+                CREATE TABLE IF NOT EXISTS external_panels (
+                    panel_id                 TEXT PRIMARY KEY,
+                    panel_name               TEXT NOT NULL,
+                    panel_type               TEXT NOT NULL,
+                    bbee_level               TEXT NOT NULL,
+                    cfdc_reg_number          TEXT NOT NULL,
+                    cfdc_expiry_date         TEXT NOT NULL,
+                    goi_outsourcing_approved INTEGER NOT NULL DEFAULT 1,
+                    status                   TEXT NOT NULL,
+                    updated_at_utc           TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_panels_type ON external_panels(panel_type);
+
+                CREATE TABLE IF NOT EXISTS popia_s71_contests (
+                    contest_id         TEXT PRIMARY KEY,
+                    account_id         TEXT NOT NULL,
+                    submitted_by       TEXT NOT NULL,
+                    reason             TEXT NOT NULL,
+                    drivers_json       TEXT NOT NULL,
+                    status             TEXT NOT NULL,
+                    sla_due_date       TEXT NOT NULL,
+                    resolution_outcome TEXT NOT NULL DEFAULT '',
+                    resolution_reason  TEXT NOT NULL DEFAULT '',
+                    resolved_by        TEXT NOT NULL DEFAULT '',
+                    created_at_utc     TEXT NOT NULL,
+                    resolved_at_utc    TEXT
+                );
+                CREATE INDEX IF NOT EXISTS idx_s71_account ON popia_s71_contests(account_id);
+
+                CREATE TABLE IF NOT EXISTS iso_dsar_requests (
+                    dsar_id            TEXT PRIMARY KEY,
+                    account_id         TEXT NOT NULL,
+                    request_type       TEXT NOT NULL,
+                    role_tag           TEXT NOT NULL,
+                    requester_name     TEXT NOT NULL,
+                    retention_override INTEGER NOT NULL DEFAULT 0,
+                    retention_note     TEXT NOT NULL DEFAULT '',
+                    status             TEXT NOT NULL,
+                    sla_due_date       TEXT NOT NULL,
+                    audit_hash         TEXT NOT NULL DEFAULT '',
+                    completed_by       TEXT NOT NULL DEFAULT '',
+                    created_at_utc     TEXT NOT NULL,
+                    completed_at_utc   TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS iso_capa_items (
+                    capa_id                   TEXT PRIMARY KEY,
+                    source                    TEXT NOT NULL,
+                    title                     TEXT NOT NULL DEFAULT '',
+                    root_cause                TEXT NOT NULL,
+                    corrective_action         TEXT NOT NULL,
+                    preventive_action         TEXT NOT NULL,
+                    owner_id                  TEXT NOT NULL,
+                    created_by                TEXT NOT NULL,
+                    due_date                  TEXT NOT NULL,
+                    effectiveness_verified_by TEXT NOT NULL DEFAULT '',
+                    verification_note         TEXT NOT NULL DEFAULT '',
+                    status                    TEXT NOT NULL,
+                    created_at_utc            TEXT NOT NULL,
+                    updated_at_utc            TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS iso_risk_register (
+                    risk_id               TEXT PRIMARY KEY,
+                    domain                TEXT NOT NULL,
+                    title                 TEXT NOT NULL,
+                    description           TEXT NOT NULL,
+                    likelihood            INTEGER NOT NULL,
+                    impact                INTEGER NOT NULL,
+                    control_effectiveness INTEGER NOT NULL DEFAULT 50,
+                    residual_likelihood   INTEGER NOT NULL DEFAULT 2,
+                    residual_impact       INTEGER NOT NULL DEFAULT 2,
+                    inherent_score        INTEGER NOT NULL,
+                    residual_score        INTEGER NOT NULL,
+                    appetite_threshold    INTEGER NOT NULL DEFAULT 9,
+                    appetite_status       TEXT NOT NULL,
+                    owner_id              TEXT NOT NULL,
+                    treatment_plan        TEXT NOT NULL DEFAULT '',
+                    updated_at_utc        TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS iso_bcms_drills (
+                    drill_id           TEXT PRIMARY KEY,
+                    scenario           TEXT NOT NULL,
+                    rto_target_minutes INTEGER NOT NULL,
+                    rto_actual_minutes REAL NOT NULL,
+                    rpo_target         TEXT NOT NULL,
+                    rpo_actual         TEXT NOT NULL,
+                    offline_scoring_ok INTEGER NOT NULL DEFAULT 1,
+                    sqlite_wal_ok      INTEGER NOT NULL DEFAULT 1,
+                    sha256_chain_ok    INTEGER NOT NULL DEFAULT 1,
+                    status             TEXT NOT NULL,
+                    executed_by        TEXT NOT NULL,
+                    details_json       TEXT NOT NULL DEFAULT '{}',
+                    executed_at_utc    TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS sox_financial_events (
+                    event_id          TEXT PRIMARY KEY,
+                    control_id        TEXT NOT NULL,
+                    accounting_period TEXT NOT NULL,
+                    account_id        TEXT,
+                    event_type        TEXT NOT NULL,
+                    before_value_zar  REAL NOT NULL,
+                    after_value_zar   REAL NOT NULL,
+                    delta_zar         REAL NOT NULL,
+                    materiality_tier  TEXT NOT NULL,
+                    maker_id          TEXT NOT NULL,
+                    checker_id        TEXT NOT NULL DEFAULT '',
+                    reason_code       TEXT NOT NULL DEFAULT '',
+                    audit_seq         INTEGER,
+                    timestamp_utc     TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_sox_fin_period ON sox_financial_events(accounting_period);
+
+                CREATE TABLE IF NOT EXISTS sox_accounting_periods (
+                    period_key            TEXT PRIMARY KEY,
+                    status                TEXT NOT NULL,
+                    sealed_by             TEXT NOT NULL DEFAULT '',
+                    sealed_at_utc         TEXT,
+                    period_head_hash      TEXT NOT NULL DEFAULT '',
+                    total_adjustments_zar REAL NOT NULL DEFAULT 0.0
+                );
+
+                CREATE TABLE IF NOT EXISTS sox_change_log (
+                    change_id        TEXT PRIMARY KEY,
+                    change_ticket_id TEXT NOT NULL,
+                    category         TEXT NOT NULL,
+                    summary          TEXT NOT NULL,
+                    before_json      TEXT NOT NULL,
+                    after_json       TEXT NOT NULL,
+                    requested_by     TEXT NOT NULL,
+                    approved_by      TEXT NOT NULL,
+                    status           TEXT NOT NULL,
+                    timestamp_utc    TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS sox_access_reviews (
+                    review_id        TEXT PRIMARY KEY,
+                    quarter          TEXT NOT NULL,
+                    scope_json       TEXT NOT NULL,
+                    status           TEXT NOT NULL,
+                    created_by       TEXT NOT NULL,
+                    certified_by     TEXT NOT NULL DEFAULT '',
+                    notes            TEXT NOT NULL DEFAULT '',
+                    created_at_utc   TEXT NOT NULL,
+                    certified_at_utc TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS sox_attestations (
+                    attestation_id    TEXT PRIMARY KEY,
+                    section           TEXT NOT NULL,
+                    period_key        TEXT NOT NULL,
+                    attested_by       TEXT NOT NULL,
+                    head_hash         TEXT NOT NULL,
+                    checked_records   INTEGER NOT NULL,
+                    open_deficiencies INTEGER NOT NULL,
+                    statement         TEXT NOT NULL,
+                    timestamp_utc     TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS governance_incidents (
+                    incident_id        TEXT PRIMARY KEY,
+                    title              TEXT NOT NULL,
+                    category           TEXT NOT NULL,
+                    severity           TEXT NOT NULL,
+                    description        TEXT NOT NULL,
+                    detected_at_utc    TEXT NOT NULL,
+                    notify_24h_due_utc TEXT NOT NULL,
+                    notify_72h_due_utc TEXT NOT NULL,
+                    containment_status TEXT NOT NULL,
+                    regulator_notified INTEGER NOT NULL DEFAULT 0,
+                    reported_by        TEXT NOT NULL,
+                    updated_at_utc     TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS connector_sync_logs (
+                    sync_id        TEXT PRIMARY KEY,
+                    adapter_id     TEXT NOT NULL,
+                    mode           TEXT NOT NULL,
+                    record_count   INTEGER NOT NULL,
+                    status         TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    audit_hash     TEXT NOT NULL DEFAULT '',
+                    actor          TEXT NOT NULL,
+                    summary_json   TEXT NOT NULL DEFAULT '{}',
+                    timestamp_utc  TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_conn_sync_adapter ON connector_sync_logs(adapter_id);
                 """
             )
 
@@ -553,6 +755,41 @@ class Storage:
                 "SELECT payload_json FROM trade_credit_accounts ORDER BY account_id ASC"
             ).fetchall()
         return [json.loads(r["payload_json"]) for r in rows]
+
+    # ------------------------------------ v1.4 thread-safe generic SQL helpers
+
+    def execute_write(self, sql: str, params: tuple | list = ()) -> None:
+        """Execute a parameterised INSERT/UPDATE/DELETE inside the shared RLock transaction."""
+        with self._lock:
+            with self._conn:
+                self._conn.execute(sql, tuple(params))
+
+    def query_all(self, sql: str, params: tuple | list = ()) -> list[dict]:
+        """Execute a parameterised SELECT and return a list of plain dicts."""
+        with self._lock:
+            rows = self._conn.execute(sql, tuple(params)).fetchall()
+        return [dict(r) for r in rows]
+
+    def query_one(self, sql: str, params: tuple | list = ()) -> dict | None:
+        """Execute a parameterised SELECT and return the first row as a plain dict."""
+        with self._lock:
+            row = self._conn.execute(sql, tuple(params)).fetchone()
+        return dict(row) if row else None
+
+    def count_rows(self, table: str) -> int:
+        """Return row count for a known v1.4 governance/ISO/SOX/connector table."""
+        allowed = {
+            "model_inventory", "external_panels", "popia_s71_contests",
+            "iso_dsar_requests", "iso_capa_items", "iso_risk_register", "iso_bcms_drills",
+            "sox_financial_events", "sox_accounting_periods", "sox_change_log",
+            "sox_access_reviews", "sox_attestations", "governance_incidents",
+            "connector_sync_logs",
+        }
+        if table not in allowed:
+            raise ValueError(f"unsupported table {table!r}")
+        with self._lock:
+            row = self._conn.execute(f"SELECT COUNT(*) AS c FROM {table}").fetchone()
+        return int(row["c"]) if row else 0
 
     def close(self) -> None:
         with self._lock:

@@ -130,6 +130,20 @@ class AuthManager:
             return k[:2] + "..." + k[-2:]
         return f"{k[:9]}...{k[-4:]}"
 
+    def list_users(self) -> list[dict]:
+        """Return active RBAC user accounts without password hashes or salts (for SOX UAR)."""
+        with self._lock:
+            return [
+                {
+                    "username": u["username"],
+                    "display_name": u["display_name"],
+                    "role": u["role"],
+                    "status": "ACTIVE",
+                    "read_only": u["role"] == "AUDITOR",
+                }
+                for u in sorted(self._users.values(), key=lambda x: x["username"])
+            ]
+
     def verify_api_key(self, headers) -> bool:
         provided = (headers.get("X-CollectIQ-API-Key") or "").strip()
         if not provided or not self._api_key:

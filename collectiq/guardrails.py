@@ -208,6 +208,10 @@ def check(text: str, account: dict, decision: dict, kind: str = "reply", signals
     if customer_facing and _LEGAL.search(text) and not legal_allowed and kind != "s129_notice":
         fail("NCA_S129_PREMATURE_LEGAL", "NCA s129/s130: mentions legal action that is not currently permitted for this account")
 
+    # Debt Collectors Act / CFDC Code: debtor's appointed legal representative notified in writing
+    if (flags.get("legal_rep_notified") or account.get("legal_rep_notified")) and customer_facing:
+        fail("CFDC_LEGAL_REP_NOTIFIED", "CFDC Code: debtor's legal representative has notified; direct debtor contact is blocked")
+
     # NCA s86: debt review, flagged on the account or disclosed during the call
     extracted_amounts = _amounts(text)
     asks_money = bool(_PAYMENT_ASK.search(text) or extracted_amounts)

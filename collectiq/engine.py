@@ -126,6 +126,16 @@ def decide(a: dict, p: float, reasons: list[dict], now: datetime, pol: dict) -> 
                 "value": 0.0, "uplift": 0.0, "candidates": [], "priority": 0.0, "scheduled_for": None,
                 "notes": [hs["action"]]}
 
+    if pol.get("ai_kill_switch"):
+        t = champion_treatment(a, verdict)
+        if t in ("legal", "dca") or t in verdict["blocked"]:
+            t = "monitor"
+        return {**base, "treatment": t, "label": f"{TREATMENTS[t]['label']} (Rules-Only)",
+                "team": TREATMENTS[t]["team"], "value": 0.0, "uplift": 0.0,
+                "candidates": [], "priority": round(float(a["arrears"]), 2),
+                "scheduled_for": _iso(_schedule(t, a, now, pol)),
+                "notes": ["Emergency AI Kill Switch active: pure statutory rules + manual review only (propensity overrides disabled)."]}
+
     cands = _candidates(a, p, verdict, pol)
     best = cands[0]
     monitor = next(c for c in cands if c["treatment"] == "monitor")
@@ -151,6 +161,8 @@ def _iso(dt):
 def allocate_capacity(decisions: list[dict], accounts: dict, now: datetime, pol: dict) -> list[dict]:
     """Give the scarce agent capacity to the accounts where a call beats the best
     non-voice option by the largest margin; everyone else falls back."""
+    if pol.get("ai_kill_switch"):
+        return decisions
     voice = [d for d in decisions if d["treatment"] in compliance.VOICE]
 
     def margin(d):
@@ -249,4 +261,6 @@ def merge_policy(overrides: dict | None) -> dict:
             pol["cost"].update({ck: float(cv) for ck, cv in v.items() if ck in pol["cost"]})
         elif k in pol and not isinstance(pol[k], dict):
             pol[k] = type(pol[k])(v)
+        elif k == "ai_kill_switch":
+            pol["ai_kill_switch"] = bool(v)
     return pol

@@ -29,7 +29,22 @@ EVENTS = {"STRATEGY_PUBLISH", "OUTCOME_RECORDED", "POLICY_OVERRIDE", "COPILOT_CA
           "UW_LIMIT_SUSPENDED", "UW_LIMIT_REINSTATED",
           "MITIGATION_STAGE_UPDATED", "MITIGATION_SETTLED", "CLAIMS_RECON_SAVED",
           "LIAISON_HANDOVER_LOGGED", "TRACING_ACTION_LOGGED", "DIALER_SESSION_UPDATED",
-          "VERIFICATION_SIGNED_OFF"}
+          "VERIFICATION_SIGNED_OFF",
+          "AI_KILL_SWITCH_ENGAGED", "AI_KILL_SWITCH_DISENGAGED",
+          "MODEL_INVENTORY_UPDATED", "EXTERNAL_PANEL_UPDATED", "PANEL_HANDOVER_BLOCKED",
+          "POPIA_S71_CONTEST_LOGGED", "POPIA_S71_CONTEST_RESOLVED",
+          "FAIRNESS_AUDIT_EXECUTED",
+          "ISO_DSAR_LOGGED", "ISO_DSAR_COMPLETED",
+          "ISO_CAPA_CREATED", "ISO_CAPA_UPDATED",
+          "ISO_RISK_UPDATED",
+          "ISO_BCMS_DRILL_PASSED", "ISO_BCMS_DRILL_FAILED",
+          "SOX_SOD_VIOLATION_BLOCKED", "SOX_FINANCIAL_EVENT_LOGGED",
+          "SOX_PERIOD_SEALED", "SOX_SEALED_PERIOD_MUTATION_BLOCKED", "SOX_POST_CLOSE_ADJUSTMENT_APPROVED",
+          "SOX_CHANGE_LOGGED", "SOX_UAR_CREATED", "SOX_UAR_CERTIFIED", "SOX_302_ATTESTATION",
+          "HASH_ANCHOR_EXPORTED",
+          "CYBER_INCIDENT_LOGGED", "CYBER_INCIDENT_UPDATED",
+          "GOVERNANCE_DOSSIER_EXPORTED",
+          "CONNECTOR_HUB_DRY_RUN", "CONNECTOR_HUB_SYNC"}
 
 
 def canonical(obj) -> bytes:
@@ -90,6 +105,33 @@ class AuditChain:
     def verify(self) -> dict:
         with self._lock:
             return verify_records(self._records)
+
+    def merkle_root(self) -> str:
+        with self._lock:
+            return compute_merkle_root(self._records)
+
+    def all_records(self) -> list[dict]:
+        with self._lock:
+            return copy.deepcopy(self._records)
+
+    def count_events(self, event_type: str) -> int:
+        with self._lock:
+            return sum(1 for r in self._records if r.get("event_type") == event_type)
+
+
+def compute_merkle_root(records: list[dict]) -> str:
+    """Compute a deterministic SHA-256 binary Merkle root over audit record hashes."""
+    if not records:
+        return GENESIS
+    level = [str(r.get("record_hash") or GENESIS) for r in records]
+    while len(level) > 1:
+        if len(level) % 2 == 1:
+            level.append(level[-1])
+        nxt = []
+        for i in range(0, len(level), 2):
+            nxt.append(hashlib.sha256((level[i] + level[i + 1]).encode("ascii")).hexdigest())
+        level = nxt
+    return level[0]
 
 
 def verify_records(records: list[dict]) -> dict:

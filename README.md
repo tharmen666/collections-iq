@@ -1,13 +1,16 @@
-# CollectIQ v1.2
+# CollectIQ v1.4
 
-**An offline-first, Clean-Core AI Collections & Recoveries platform and SAP S/4HANA (FI-CA / FSCM) plugin for South African credit providers.**
+**An offline-first, Clean-Core AI Collections & Recoveries platform featuring Dual-Desk Operations (Retail NCA & Trade Credit), G.E.A.R. Executable Governance (7-Standard ISO IMS + SOX 302/404/802 + SA/Global AI Mandates), and a Universal 8-Connector Enterprise Hub.**
 
 CollectIQ sits cleanly alongside an ERP or collections system of record to decide the lawful, highest-value next best action for every account in arrears:
 - **Offline-first & zero-dependency runtime:** pure Python 3.10+ standard library (`python server.py` runs air-gapped on `127.0.0.1` with zero external calls and deterministic offline copilot rules by default);
 - **Rules-first statutory engine:** NCA s86 debt review, NCA s129 10-business-day sequencing (with dynamic SA Public Holidays Act 36 of 1994 calculation for any year), NCA s126B prescription, POPIA consent/opt-out, contact hours, weekly contact caps, and hardship handling;
 - **Clean-Core SAP S/4HANA & Generic Plugin:** API-key secured inbound sync (`sap_fica`, `sap_fscm`, `generic`), SAP-ready writebacks, HMAC-SHA256 signed outbound webhooks (`sap_odata` & `generic`), and an embeddable SAP Fiori (`F0106A`) / CRM sidebar (`/?mode=plugin` or `/plugin`);
 - **Commercial governance controls:** SQLite WAL persistence, `RLock` concurrency safety, RBAC (`AGENT` / `APPROVER` / `AUDITOR`), strict maker-checker approval separation, hard statutory override lock (`HTTP 409`), adversarial guardrails with structured telemetry, CSV Bring-Your-Own-Book upload with POPIA PII masking, and print-ready exportable compliance packs;
-- **Tamper-evident audit ledger:** SHA-256 hash-chained ledger with live verification and downloadable Integrity Certificates.
+- **Tamper-evident audit ledger:** SHA-256 hash-chained ledger with live verification, binary Merkle root computation, and downloadable Integrity Certificates;
+- **Dual-Desk & Underwriting SOP (v1.3):** separated Desk 1 (Retail / Consumer NCA: Dialer & Pre-90d Anti-Roll Tracing) and Desk 2 (Trade Credit B2B & Insurer: 6-point Human Underwriting SOP, Import/Export FX Claims Recon, Salvages, Reserves & R500k+ Attorney Liaison Desk);
+- **G.E.A.R. Executable Governance (v1.4):** live, cryptographically provable controls mapped across **17 frameworks** — **7-Standard ISO IMS** (ISO/IEC 42001, 27001, 27701, ISO 9001, 31000, 22301, 37301), **SOX Sections 302, 404 (ICFR & ITGC) & 802** (SoD matrix, before/after ZAR diffs with R100k materiality, period-close cut-off lock `HTTP 409 PERIOD_SEALED_SOX`, dual-control post-close adjustments, ITGC change log, quarterly UAR, Section 302 attestation, 7-year external hash anchor receipt), plus South African & global AI mandates (FSCA/PA 11 AI Pillars, POPIA s71 contest & human override rate, Emergency AI Kill Switch, `legal_rep_notified` CFDC hard stop, CFDC/GOI external panel fitness gate, Joint Standard 1 & 2 incident register, King V, NIST AI RMF, EU AI Act Annex III) and a **1-click print-ready Assurance Dossier** (`GET /api/governance/dossier`);
+- **Universal 8-Connector Enterprise Hub (v1.4):** unified dry-run & sync bus preserving verified `sap_fica` and `sap_fscm` adapters alongside `collections_core_adapter`, `legal_matter_adapter`, `credit_insurance_core_adapter`, `dialer_telephony_adapter`, `payment_mandate_adapter`, and `bureau_trace_adapter` (strictly white-label).
 
 > **Prototype & Pilot Platform.** Seeded accounts are synthetic. Statutory thresholds, interest/fee splits, and legal templates are starting points for review and sign-off by Legal & Compliance, not legal advice.
 
@@ -66,7 +69,7 @@ flowchart LR
 - Supported sources:
   - **`sap_fica`**: maps `BusinessPartner`, `ContractAccount`, `OpenItems` (`AmountInTransactionCurrency`, `NetDueDate`, `DunningLevel`, `LastPaymentDate`, `CollectionLockReason`, `InstallmentAmount`), `ProductCategory`, `S129SentDate`, consent flags, and statutory flags. Automatically converts SAP collection lock codes (`DR`/`DEBT_REVIEW`, `DE`/`DECEASED`, `IN`/`INSOLVENCY`, `DI`/`DISPUTE`, `HD`/`HARDSHIP`) into statutory hard-stop/hardship flags.
   - **`sap_fscm`**: maps `BusinessPartner`, `CollectionSegment`, `CreditSegment`, `OverdueAmount`, `DaysOverdue`, `DisputeCaseExists`, `BrokenPromisesCount`, consent flags, and statutory flags.
-  - **`generic`**: clean JSON accounts array for TRAQ, Debtcol, or custom collections platforms.
+  - **`generic`**: clean JSON accounts array for custom external collections core platforms.
 - Returns both CollectIQ decisions and SAP-ready writebacks (`BusinessPartner`, `ContractAccount`, `PriorityScore`, `PropensityToPay`, `TopReasonCodes`, `RecommendedAction`, `StatutoryStatus`, `StatutoryBlocks`, `NextLawfulContactUTC`, `ModelVersion`, `AuditRecordHash`).
 
 ### Signed Outbound Webhooks (`collectiq/webhooks.py`)
@@ -189,6 +192,22 @@ Collections IQ/
 
 ---
 
+## What's New in v1.4 — G.E.A.R. Governance & 8-Connector Hub
+
+- **Governance, ISO IMS & SOX (`collectiq/governance.py`, `collectiq/iso_ims.py`, `collectiq/sox.py`):**
+  - `GET /api/governance/overview`, `/api/governance/dossier` (HTML & `?format=json`), `/api/governance/fairness`
+  - `POST /api/governance/kill-switch` (`APPROVER` emergency AI stop -> deterministic statutory rules only)
+  - `GET/POST /api/governance/models`, `/api/governance/panels` (CFDC/GOI fitness gate -> `HTTP 409 PANEL_COMPLIANCE_EXPIRED`), `/api/governance/incidents` (24h/72h reporting clocks)
+  - `GET/POST /api/governance/popia-s71/contest` & `POST /api/governance/popia-s71/contest/{id}/resolve`
+  - `GET /api/governance/iso/summary`, `/soa`, `/obligations`; `GET/POST` `/dsar`, `/capa`, `/risks`, `/bcms/drills` (live offline continuity drill)
+  - `GET /api/governance/sox/summary`, `/sod-matrix`, `/financial-events`, `/periods`; `POST /periods/{period_key}/seal`, `/periods/{period_key}/post-close-adjustment`, `/changes`, `/uar`, `/uar/certify`, `/section-302/attest`, and `POST /api/governance/anchor-export` (7-year retention receipt + Merkle root)
+- **Universal 8-Connector Hub (`collectiq/connectors/hub.py`):**
+  - `GET /api/connectors/hub` — all 8 adapters, schemas, health, sample payloads, sync counts, and SAP readiness
+  - `POST /api/connectors/hub/{adapter_id}/dry-run` — zero-mutation validation & compliance preview
+  - `POST /api/connectors/hub/{adapter_id}/sync` — canonical ingestion, PII masking, statutory gates, SOX before/after ZAR diffs & SHA-256 receipt
+
+---
+
 ## Git & Vercel Deployment
 
 CollectIQ v1.2 deploys cleanly to Vercel with **zero extra Python packages** and serves the 26.3 MB demo MP4 directly from Vercel's Edge CDN (avoiding the 4.5 MB serverless response cap while preserving HTTP `206 Range` seeking):
@@ -249,4 +268,4 @@ All automated tests run locally with zero network access and zero third-party pa
 
 ---
 
-*CollectIQ v1.2 · Desigan Tharmen*
+*CollectIQ v1.4 · Desigan Tharmen*

@@ -8,6 +8,7 @@ from .sap import (
     get_sample_sap_payloads,
     map_inbound_batch,
 )
+from . import hub
 
 __all__ = [
     "SUPPORTED_SOURCES",
@@ -15,5 +16,6 @@ __all__ = [
     "format_sap_writeback",
     "get_sample_sap_payloads",
     "map_inbound_batch",
+    "hub",
 ]
 

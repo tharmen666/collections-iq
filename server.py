@@ -16,11 +16,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from collectiq import arrangements, assistant, copilot, data, engine, exports, guardrails, handovers, ingest, model, policy as compliance, tradecredit, training, underwriting
+from collectiq import arrangements, assistant, copilot, data, engine, exports, governance, guardrails, handovers, ingest, iso_ims, model, policy as compliance, sox, tradecredit, training, underwriting
 from collectiq.audit import AuditChain
 from collectiq.auth import COOKIE_NAME, AuthManager
-from collectiq.connectors import sap
-from collectiq.llm import get_provider
+from collectiq.connectors import hub as connector_hub, sap
+from collectiq.llm import OfflineProvider, get_provider
 from collectiq.policy import DEFAULT_POLICY
 from collectiq.storage import Storage
 from collectiq.webhooks import WebhookDispatcher
@@ -54,6 +54,9 @@ class Platform:
         self.webhooks = WebhookDispatcher(storage=self.storage, lock=self.lock)
         self.underwriting = underwriting.UnderwritingManager(storage=self.storage, lock=self.lock)
         self.tradecredit = tradecredit.TradeCreditManager(storage=self.storage, lock=self.lock)
+        self.governance = governance.GovernanceManager(storage=self.storage, audit=self.audit, lock=self.lock)
+        self.iso = iso_ims.IsoImsManager(storage=self.storage, audit=self.audit, lock=self.lock)
+        self.sox = sox.SoxEngine(storage=self.storage, audit=self.audit, lock=self.lock)
         self.dialer_state = self.storage.get_state("retail_dialer_state") or {
             "mode": "PROGRESSIVE",
             "updated_by": "system",
@@ -81,6 +84,8 @@ class Platform:
             self.aods, self.handovers = self.storage.load_hitl_packs()
             saved_policy = self.storage.get_state("active_policy")
             self.policy = engine.merge_policy(saved_policy)
+            if self.governance.is_kill_switch_engaged():
+                self.policy["ai_kill_switch"] = True
 
             saved_meta = self.storage.get_state("custom_book_meta")
             saved_accounts = self.storage.get_state("custom_book_accounts")
@@ -175,6 +180,48 @@ class Platform:
 
     def close(self) -> None:
         self.storage.close()
+
+    def governance_runtime_ctx(self) -> dict:
+        with self.lock:
+            ver = self.audit.verify()
+            models = self.governance.list_models()
+            panels = self.governance.list_panels()
+            contests = self.governance.list_contests()
+            incidents = self.governance.list_incidents()
+            drills = self.iso.list_drills()
+            jmode = self.storage.journal_mode()
+            ks = self.governance.get_kill_switch()
+            return {
+                "chain_valid": bool(ver["valid"]),
+                "audit_records": int(ver["checked_records"]),
+                "wal_ok": jmode in ("wal", "memory"),
+                "model_count": len(models),
+                "all_aiia_recorded": all(bool(m.get("aiia_status")) for m in models) and len(models) >= 3,
+                "auc": float(self.model_health.get("auc", 0.0)),
+                "gini": float(self.model_health.get("gini", 0.0)),
+                "psi": float(self.model_health.get("psi", 0.0)),
+                "offline_first": True,
+                "panel_gate_active": True,
+                "active_panels": sum(1 for p in panels if p.get("compliant")),
+                "rbac_active": True,
+                "user_count": len(self.auth.list_users()),
+                "kill_switch_ready": True,
+                "kill_switch_engaged": bool(ks["engaged"]),
+                "open_contests": int(contests["open_count"]),
+                "uncontained_critical_incidents": sum(
+                    1 for i in incidents if i["severity"] == "CRITICAL" and i["containment_status"] not in ("CONTAINED", "RESOLVED")
+                ),
+                "change_log_active": True,
+                "passed_drills": sum(1 for d in drills if d["status"] == "PASSED"),
+                "sod_active": True,
+            }
+
+    def recompute_all_decisions(self) -> None:
+        with self.lock:
+            self.as_of = datetime.now()
+            self.sim = engine.simulate(self.accounts, self.scores, self.explanations, self.as_of, self.policy)
+            self.decisions = {d["account_id"]: d for d in self.sim["decisions"]}
+            self._recompute_trade_decisions()
 
     def publish(self, pol: dict, actor: str, note: str):
         with self.lock:
@@ -704,11 +751,18 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/health":
             return self._send(200, {
                 "status": "ok",
+                "version": "1.4",
                 "model": pf.model_health["version"],
                 "audit_valid": pf.boot_audit_verification["valid"],
+                "ai_kill_switch": pf.governance.is_kill_switch_engaged(),
             })
 
         session, token_invalid = self._resolve_session()
+        if u.path == "/api/connectors/hub":
+            if not pf.auth.verify_api_key(self.headers):
+                if not self._require_role(session, token_invalid, allowed_roles=None, mutating=False):
+                    return
+            return self._send(200, connector_hub.get_hub_overview(pf))
         if u.path == "/api/auth/me":
             if token_invalid:
                 return self._send(401, {"error": "invalid or expired session token"})
@@ -735,7 +789,7 @@ class Handler(BaseHTTPRequestHandler):
                 ext_cnt = len(pf.synced_external)
             return self._send(200, {
                 "mode": "clean-core-plugin",
-                "version": "1.3",
+                "version": "1.4",
                 "api_key_hint": pf.auth.api_key_hint,
                 "supported_sources": list(sap.SUPPORTED_SOURCES),
                 "synced_external_accounts": ext_cnt,
@@ -753,7 +807,90 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/retail/ops":
             with pf.lock:
                 ops = tradecredit.build_retail_ops(pf.accounts, pf.decisions, pf.dialer_state, pf.trace_log, pf.daily_signoffs)
+                hub_paid = float(pf.storage.get_state("hub_settled_payments_zar") or 0.0)
+                if hub_paid > 0:
+                    tc = ops["targets_coaching"]
+                    tc["monthly_cash_collected_zar"] = round(tc["monthly_cash_collected_zar"] + hub_paid, 2)
+                    tc["target_attainment_pct"] = round(min(150.0, tc["monthly_cash_collected_zar"] / tc["monthly_cash_target_zar"] * 100.0), 1)
             return self._send(200, ops)
+
+        # ---- v1.4 G.E.A.R. Governance, 7-ISO IMS & SOX 302/404/802 GET routes
+        if u.path == "/api/governance/overview":
+            ctx = pf.governance_runtime_ctx()
+            dossier = pf.governance.build_dossier_data(pf.iso, pf.sox, ctx, connector_count=len(connector_hub.ADAPTER_ORDER))
+            return self._send(200, {
+                **dossier,
+                "contests": pf.governance.list_contests(),
+                "incidents": pf.governance.list_incidents(),
+                "iso_obligations": pf.iso.get_obligations(ctx),
+                "iso_dsar": pf.iso.list_dsar(),
+                "iso_capa": pf.iso.list_capa(),
+                "iso_risks": pf.iso.list_risks(),
+                "iso_drills": pf.iso.list_drills(),
+                "sox_financial_events": pf.sox.list_financial_events(limit=100),
+                "sox_changes": pf.sox.list_changes(),
+                "sox_uar": pf.sox.list_uar(),
+            })
+        if u.path == "/api/governance/models":
+            return self._send(200, {"models": pf.governance.list_models()})
+        if u.path == "/api/governance/panels":
+            return self._send(200, {"panels": pf.governance.list_panels()})
+        if u.path == "/api/governance/popia-s71/contests":
+            return self._send(200, pf.governance.list_contests())
+        if u.path == "/api/governance/fairness":
+            actor = session["username"] if session else "auditor.api"
+            with pf.lock:
+                res = pf.governance.run_fairness_audit(pf.accounts, pf.decisions, pf.tradecredit.list_accounts(), actor=actor)
+                rec = res.pop("audit_record")
+            return self._send(200, {**res, "receipt": _receipt(rec)})
+        if u.path == "/api/governance/incidents":
+            return self._send(200, {"incidents": pf.governance.list_incidents()})
+        if u.path == "/api/governance/anchor-export":
+            return self._send(200, pf.governance.build_anchor_receipt())
+        if u.path == "/api/governance/dossier":
+            fmt = (qs.get("format", ["html"])[0] or "html").strip().lower()
+            ctx = pf.governance_runtime_ctx()
+            dossier = pf.governance.build_dossier_data(pf.iso, pf.sox, ctx, connector_count=len(connector_hub.ADAPTER_ORDER))
+            if fmt == "json":
+                return self._send(200, dossier)
+            html_doc = pf.governance.render_dossier_html(dossier)
+            disp = "attachment" if qs.get("download", [""])[0] in ("1", "true", "yes") else "inline"
+            return self._send(
+                200,
+                html_doc.encode("utf-8"),
+                "text/html; charset=utf-8",
+                extra_headers={"Content-Disposition": f'{disp}; filename="CollectIQ_v1.4_Assurance_Dossier.html"'},
+            )
+        if u.path == "/api/governance/iso/summary":
+            return self._send(200, pf.iso.get_summary(pf.governance_runtime_ctx()))
+        if u.path == "/api/governance/iso/soa":
+            return self._send(200, pf.iso.get_iso_soa(pf.governance_runtime_ctx()))
+        if u.path == "/api/governance/iso/dsar":
+            return self._send(200, {"dsar_requests": pf.iso.list_dsar()})
+        if u.path == "/api/governance/iso/capa":
+            return self._send(200, {"capa_items": pf.iso.list_capa()})
+        if u.path == "/api/governance/iso/risks":
+            return self._send(200, {"risks": pf.iso.list_risks()})
+        if u.path == "/api/governance/iso/bcms/drills":
+            return self._send(200, {"drills": pf.iso.list_drills()})
+        if u.path == "/api/governance/iso/obligations":
+            return self._send(200, {"obligations": pf.iso.get_obligations(pf.governance_runtime_ctx())})
+        if u.path == "/api/governance/sox/summary":
+            return self._send(200, pf.sox.get_summary(chain_valid=pf.audit.verify()["valid"]))
+        if u.path == "/api/governance/sox/sod-matrix":
+            return self._send(200, pf.sox.get_sod_matrix())
+        if u.path == "/api/governance/sox/financial-events":
+            lim = int(qs.get("limit", ["100"])[0])
+            pk = qs.get("period", [None])[0]
+            return self._send(200, {"events": pf.sox.list_financial_events(limit=lim, period_key=pk)})
+        if u.path == "/api/governance/sox/periods":
+            return self._send(200, {"periods": pf.sox.list_periods()})
+        if u.path == "/api/governance/sox/changes":
+            return self._send(200, {"changes": pf.sox.list_changes()})
+        if u.path == "/api/governance/sox/uar":
+            return self._send(200, {"reviews": pf.sox.list_uar(), "active_users": pf.auth.list_users(), "api_key_hint": pf.auth.api_key_hint})
+        if u.path == "/api/governance/sox/attestations":
+            return self._send(200, {"attestations": pf.sox.list_attestations()})
         if u.path == "/api/plugin/webhooks":
             return self._send(200, pf.webhooks.list_subscribers(include_secret=False))
         if u.path == "/api/plugin/webhooks/deliveries":
@@ -853,9 +990,10 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/training/scenarios":
             return self._send(200, training.public_scenarios())
         if u.path == "/api/genai/status":
-            p = pf.llm
-            return self._send(200, {"provider": p.name, "model": p.model,
-                                    "note": getattr(p, "unavailable_reason", None) or getattr(p, "last_error", None)})
+            ks = pf.governance.is_kill_switch_engaged()
+            p = OfflineProvider() if ks else pf.llm
+            return self._send(200, {"provider": p.name, "model": p.model, "ai_kill_switch": ks,
+                                    "note": "Emergency AI Kill Switch engaged (deterministic rules only)" if ks else (getattr(p, "unavailable_reason", None) or getattr(p, "last_error", None))})
         self._send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -1015,8 +1153,31 @@ class Handler(BaseHTTPRequestHandler):
             if not self._require_role(session, token_invalid, allowed_roles=("APPROVER",), mutating=True, action="strategy/publish"):
                 return
             pol = engine.merge_policy(body.get("policy"))
+            if pf.governance.is_kill_switch_engaged():
+                pol["ai_kill_switch"] = True
             actor = session["username"] if session else body.get("actor", "strategy.manager")
+            req_by = str(body.get("requested_by") or "").strip()
+            if req_by and req_by.lower() == actor.lower():
+                with pf.lock:
+                    pf.sox.record_sod_violation(actor, "strategy/publish", "requested_by equals approved_by on strategy publish")
+                return self._send(403, {"error": "Maker-checker violation (SOX-CHG-01): approver cannot publish their own requested policy change"})
+            before_view = _policy_view(pf.policy)
             pf.publish(pol, actor=actor, note=body.get("note", "Published from simulator"))
+            with pf.lock:
+                pf.sox.record_change(
+                    {
+                        "change_ticket_id": body.get("change_ticket_id") or f"CHG-POL-{len(pf.audit)}",
+                        "category": "STRATEGY_POLICY",
+                        "summary": str(body.get("note") or "Published from strategy simulator"),
+                        "before": before_view,
+                        "after": _policy_view(pol),
+                        "requested_by": req_by or "strategy-lab-operator",
+                        "approved_by": actor,
+                    },
+                    actor=actor,
+                    enforce_distinct=bool(req_by),
+                    log_audit=False,
+                )
             return self._send(200, {"ok": True, "policy": _policy_view(pol)})
         if u.path.startswith("/api/account/") and "/copilot/" in u.path:
             acc_id, feature = u.path.split("/")[3], u.path.rsplit("/", 1)[-1]
@@ -1028,19 +1189,25 @@ class Handler(BaseHTTPRequestHandler):
                 if not a:
                     return self._send(404, {"error": "not found"})
                 transcript = [t for t in body.get("transcript", []) if isinstance(t, dict)][-40:]
+                ks_on = pf.governance.is_kill_switch_engaged()
+                active_llm = OfflineProvider() if ks_on else pf.llm
                 if feature == "brief":
-                    out = copilot.brief(a, d, pf.llm)
+                    out = copilot.brief(a, d, active_llm)
                 elif feature == "suggest":
                     utterance = str(body.get("utterance", "")).strip()[:2000]
                     if not utterance:
                         return self._send(400, {"error": "utterance is required"})
-                    out = copilot.suggest(a, d, transcript, utterance, pf.llm)
+                    out = copilot.suggest(a, d, transcript, utterance, active_llm)
                 elif feature == "wrapup":
-                    out = copilot.wrap_up(a, d, transcript, str(body.get("notes", ""))[:4000], pf.llm)
+                    out = copilot.wrap_up(a, d, transcript, str(body.get("notes", ""))[:4000], active_llm)
                 elif feature == "message":
-                    out = copilot.message(a, d, pf.llm)
+                    out = copilot.message(a, d, active_llm)
                 else:
                     return self._send(404, {"error": "unknown copilot feature"})
+                if ks_on:
+                    out["source"] = "offline"
+                    out["delivery_path"] = "kill_switch_offline_fallback"
+                    out["kill_switch_engaged"] = True
                 g = out.get("guardrail", {})
                 actor = session["username"] if session else body.get("agent", "agent.demo")
                 audit_rec = pf.audit.append(
@@ -1049,7 +1216,8 @@ class Handler(BaseHTTPRequestHandler):
                     {
                         "feature": feature,
                         "source": out["source"],
-                        "model": pf.llm.model,
+                        "model": active_llm.model,
+                        "kill_switch_engaged": ks_on,
                         "delivery_path": out.get("delivery_path", "offline_passed"),
                         "blocked_rules": out.get("blocked_rules", []),
                         "guardrail_violations": g.get("violations", []) + out.get("model_violations", []),
@@ -1127,6 +1295,12 @@ class Handler(BaseHTTPRequestHandler):
                                 "receipt": _receipt(rec),
                             },
                         )
+
+                if body["outcome"] == "PAID" and sox.extract_period_key(body):
+                    try:
+                        pf.sox.check_period_open(body, actor or "agent.demo", f"outcome/PAID/{acc_id}", account_id=acc_id)
+                    except sox.PeriodSealedError as e:
+                        return self._send(409, {"error": str(e), "code": "PERIOD_SEALED_SOX", "period_key": e.period_key, "blocked": True})
 
                 rec = pf.audit.append("POLICY_OVERRIDE" if body["outcome"] == "OVERRIDE" else "OUTCOME_RECORDED",
                                       actor or "agent.demo",
@@ -1221,6 +1395,9 @@ class Handler(BaseHTTPRequestHandler):
             wh_to_emit: list[tuple[str, dict]] = []
             try:
                 with pf.lock:
+                    prev_case = pf.storage.get_underwriting_case(case_id)
+                    prev_lim = float((prev_case or {}).get("approved_limit_zar") or 0.0)
+                    pk = pf.sox.check_period_open(body, actor, f"underwriting/decision/{case_id}", account_id=(prev_case or {}).get("account_id"))
                     case, audit_event = pf.underwriting.record_decision(
                         case_id,
                         str(body.get("decision") or ""),
@@ -1262,6 +1439,19 @@ class Handler(BaseHTTPRequestHandler):
                         },
                         account_id=acc_id,
                     )
+                    if float(case.get("approved_limit_zar") or 0.0) != prev_lim:
+                        pf.sox.record_financial_event(
+                            control_id="SOX-AR-01",
+                            accounting_period=pk,
+                            account_id=acc_id,
+                            event_type=f"UW_LIMIT_{str(body.get('decision') or '').upper()}",
+                            before_value_zar=prev_lim,
+                            after_value_zar=float(case.get("approved_limit_zar") or 0.0),
+                            maker_id=case.get("reviewed_by") or actor,
+                            checker_id=actor,
+                            reason_code=case["case_id"],
+                            audit_seq=rec["seq"],
+                        )
                     if audit_event == "UW_LIMIT_REINSTATED":
                         wh_to_emit.append(("UW_LIMIT_REINSTATED", {
                             "account_id": acc_id,
@@ -1296,6 +1486,8 @@ class Handler(BaseHTTPRequestHandler):
                         }
                         wh_to_emit.append(("UNDERWRITING_LIMIT_ALERT", wh_payload))
                         wh_to_emit.append(("UW_LIMIT_SUSPENDED", {**wh_payload, "action": "UW_LIMIT_SUSPENDED"}))
+            except sox.PeriodSealedError as e:
+                return self._send(409, {"error": str(e), "code": "PERIOD_SEALED_SOX", "period_key": e.period_key, "blocked": True})
             except KeyError:
                 return self._send(404, {"error": "underwriting case not found"})
             except (underwriting.UnderwritingAuthError, underwriting.UnderwritingMakerCheckerError) as e:
@@ -1305,6 +1497,8 @@ class Handler(BaseHTTPRequestHandler):
                         actor,
                         {"action": f"underwriting/decision/{case_id}", "reason": str(e)},
                     )
+                    if isinstance(e, underwriting.UnderwritingMakerCheckerError):
+                        pf.sox.record_sod_violation(actor, f"underwriting/decision/{case_id}", str(e))
                 return self._send(403, {"error": str(e)})
             except underwriting.UnderwritingError as e:
                 return self._send(400, {"error": str(e)})
@@ -1323,6 +1517,9 @@ class Handler(BaseHTTPRequestHandler):
                 if sub_act == "stage":
                     stage = str(body.get("stage") or "").strip().upper()
                     with pf.lock:
+                        prev_ta = pf.tradecredit.get_account(acc_id)
+                        prev_res = float((prev_ta or {}).get("reserve_zar") or 0.0)
+                        pk = pf.sox.check_period_open(body, actor, f"mitigation/stage/{acc_id}", account_id=acc_id)
                         acc = pf.tradecredit.update_mitigation_stage(
                             acc_id,
                             stage,
@@ -1337,6 +1534,18 @@ class Handler(BaseHTTPRequestHandler):
                              "notes": acc["mitigation_status"][:300]},
                             account_id=acc_id,
                         )
+                        if float(acc.get("reserve_zar") or 0.0) != prev_res:
+                            pf.sox.record_financial_event(
+                                control_id="SOX-RES-01",
+                                accounting_period=pk,
+                                account_id=acc_id,
+                                event_type="RESERVE_ADJUSTMENT",
+                                before_value_zar=prev_res,
+                                after_value_zar=float(acc.get("reserve_zar") or 0.0),
+                                maker_id=actor,
+                                reason_code=stage,
+                                audit_seq=rec["seq"],
+                            )
                         suspended_cases = []
                         if acc["lifecycle_stage"] in ("MITIGATION_PRE_CLAIM", "CLAIMS_RECON"):
                             reason = f"Buyer entered {acc['lifecycle_stage']} ({acc['lod_cadence']}); credit limit suspended pending mitigation/claim resolution."
@@ -1367,6 +1576,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"ok": True, "account": acc, "suspended_cases": suspended_cases, "receipt": _receipt(rec)})
                 else:
                     with pf.lock:
+                        pk = pf.sox.check_period_open(body, actor, f"mitigation/settle/{acc_id}", account_id=acc_id)
                         res = pf.tradecredit.settle_mitigation(
                             acc_id,
                             settlement_amount_zar=body.get("settlement_amount_zar"),
@@ -1384,6 +1594,17 @@ class Handler(BaseHTTPRequestHandler):
                                 "reserve_released_zar": res["reserve_released_zar"],
                             },
                             account_id=acc_id,
+                        )
+                        pf.sox.record_financial_event(
+                            control_id="SOX-RES-01",
+                            accounting_period=pk,
+                            account_id=acc_id,
+                            event_type="MITIGATION_SETTLEMENT",
+                            before_value_zar=res["previous_reserve_zar"],
+                            after_value_zar=res["new_reserve_zar"],
+                            maker_id=actor,
+                            reason_code="MITIGATION_SETTLED",
+                            audit_seq=rec["seq"],
                         )
                         moved_cases = pf.underwriting.move_suspended_to_reinstatement(
                             acc_id,
@@ -1410,6 +1631,8 @@ class Handler(BaseHTTPRequestHandler):
                     pf.emit_webhook("RESERVE_ADJUSTED", wh_base, account_id=acc_id)
                     pf.emit_webhook("MITIGATION_SETTLED", {**wh_base, "action": "MITIGATION_SETTLED"}, account_id=acc_id)
                     return self._send(200, {"ok": True, **res, "reinstatement_cases": moved_cases, "receipt": _receipt(rec)})
+            except sox.PeriodSealedError as e:
+                return self._send(409, {"error": str(e), "code": "PERIOD_SEALED_SOX", "period_key": e.period_key, "blocked": True})
             except KeyError:
                 return self._send(404, {"error": "trade credit account not found"})
             except (ValueError, TypeError) as e:
@@ -1424,22 +1647,40 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, TypeError) as e:
                 return self._send(400, {"error": str(e)})
             acc_id = str(body.get("account_id") or "").strip() or None
-            with pf.lock:
-                acc = pf.tradecredit.save_claims_recon(acc_id, recon)
-                pf._recompute_trade_decisions()
-                rec = pf.audit.append(
-                    "CLAIMS_RECON_SAVED",
-                    actor,
-                    {
-                        "trade_type": recon["trade_type"],
-                        "currency": recon["currency"],
-                        "fx_rate": recon["fx_rate"],
-                        "net_insurable_exposure_zar": recon["net_insurable_exposure_zar"],
-                        "claimable_indemnity_zar": recon["claimable_indemnity_zar"],
-                        "recommended_reserve_zar": recon["recommended_reserve_zar"],
-                    },
-                    account_id=acc_id,
-                )
+            try:
+                with pf.lock:
+                    prev_ta = pf.tradecredit.get_account(acc_id) if acc_id else None
+                    prev_res = float((prev_ta or {}).get("reserve_zar") or 0.0)
+                    pk = pf.sox.check_period_open(body, actor, "tradecredit/claims-recon", account_id=acc_id)
+                    acc = pf.tradecredit.save_claims_recon(acc_id, recon)
+                    pf._recompute_trade_decisions()
+                    rec = pf.audit.append(
+                        "CLAIMS_RECON_SAVED",
+                        actor,
+                        {
+                            "trade_type": recon["trade_type"],
+                            "currency": recon["currency"],
+                            "fx_rate": recon["fx_rate"],
+                            "net_insurable_exposure_zar": recon["net_insurable_exposure_zar"],
+                            "claimable_indemnity_zar": recon["claimable_indemnity_zar"],
+                            "recommended_reserve_zar": recon["recommended_reserve_zar"],
+                        },
+                        account_id=acc_id,
+                    )
+                    if acc_id:
+                        pf.sox.record_financial_event(
+                            control_id="SOX-RES-01",
+                            accounting_period=pk,
+                            account_id=acc_id,
+                            event_type="CLAIMS_RECON_RESERVE",
+                            before_value_zar=prev_res,
+                            after_value_zar=recon["recommended_reserve_zar"],
+                            maker_id=actor,
+                            reason_code=f"{recon['trade_type']}_{recon['currency']}",
+                            audit_seq=rec["seq"],
+                        )
+            except sox.PeriodSealedError as e:
+                return self._send(409, {"error": str(e), "code": "PERIOD_SEALED_SOX", "period_key": e.period_key, "blocked": True})
             return self._send(200, {"ok": True, "recon": recon, "account": acc, "receipt": _receipt(rec)})
 
         if u.path == "/api/tradecredit/liaison/handover":
@@ -1449,6 +1690,10 @@ class Handler(BaseHTTPRequestHandler):
             acc_id = str(body.get("account_id") or "").strip()
             try:
                 with pf.lock:
+                    pf.governance.check_panel_fitness(
+                        panel_id=body.get("panel_id"),
+                        panel_name=body.get("assigned_firm"),
+                    )
                     res = pf.tradecredit.place_liaison_handover(
                         acc_id,
                         assigned_firm=body.get("assigned_firm"),
@@ -1467,6 +1712,10 @@ class Handler(BaseHTTPRequestHandler):
                         },
                         account_id=acc_id,
                     )
+            except governance.PanelComplianceError as e:
+                with pf.lock:
+                    pf.audit.append("PANEL_HANDOVER_BLOCKED", actor, {"panel": e.panel.get("panel_name"), "reasons": e.reasons}, account_id=acc_id)
+                return self._send(409, {"error": str(e), "code": e.code, "blocked": True, "panel": e.panel, "reasons": e.reasons})
             except KeyError:
                 return self._send(404, {"error": "trade credit account not found"})
             return self._send(200, {"ok": True, **res, "receipt": _receipt(rec)})
@@ -1525,6 +1774,10 @@ class Handler(BaseHTTPRequestHandler):
                 pf.storage.set_state("desk_daily_signoffs", pf.daily_signoffs)
                 rec = pf.audit.append("VERIFICATION_SIGNED_OFF", actor, entry)
             return self._send(200, {"ok": True, "signoff": entry, "receipt": _receipt(rec)})
+
+        # ---- v1.4 G.E.A.R. Governance, 7-ISO IMS, SOX 302/404/802 & 8-Connector Hub POST routes
+        if u.path.startswith("/api/governance/") or u.path.startswith("/api/connectors/"):
+            return _handle_v14_post(self, u.path, parts, body, session=session, token_invalid=token_invalid)
 
         if len(parts) >= 4 and parts[:2] == ["api", "account"] and parts[3] in ("arrangement", "followup", "aod", "handover"):
             return self._workflow_post(parts[2], "/".join(parts[3:]), body, session=session, token_invalid=token_invalid)
@@ -1647,8 +1900,19 @@ def _workflow_post(self, acc_id: str, action: str, body: dict, session: dict | N
                         {"action": action, "reference": item["reference"], "reason": "maker-checker self-approval blocked"},
                         account_id=acc_id,
                     )
+                    pf.sox.record_sod_violation(
+                        session["username"], action, "maker-checker self-approval blocked on HITL pack", account_id=acc_id
+                    )
                     return self._send(403, {"error": "Maker-checker violation: approver cannot approve a pack they personally drafted"})
                 approver_name = (str(body.get("approver_name") or "").strip() or session["display_name"]) if session else str(body.get("approver_name", ""))
+                if kind == "handover" and str(body.get("decision", "")).upper() == "APPROVE":
+                    pf.sox.check_period_open(body, approver_name or actor, action, account_id=acc_id)
+                    pf.governance.check_panel_fitness(
+                        panel_id=body.get("panel_id"),
+                        panel_name=body.get("assigned_firm") or item.get("assigned_firm"),
+                        panel_type=body.get("panel_type") or item.get("panel_type"),
+                        today=today,
+                    )
                 handovers.decide(item, a, approver_name, str(body.get("decision", "")),
                                  str(body.get("notes", "")), today, body.get("panel_type"), pf.policy, lock=pf.lock)
                 if session:
@@ -1661,6 +1925,22 @@ def _workflow_post(self, acc_id: str, action: str, body: dict, session: dict | N
                                       {"reference": item["reference"], "decision": item["decision"]["decision"],
                                        "status": item["status"], "notes": item["decision"]["notes"][:300],
                                        "panel_type": item.get("panel_type")}, account_id=acc_id)
+                if kind == "handover" and item["decision"]["decision"] == "APPROVE":
+                    comm_rate = float((item.get("pack") or {}).get("commission_rate") or 0.0)
+                    est_comm = round(float(a["balance"]) * comm_rate, 2)
+                    if est_comm > 0:
+                        pf.sox.record_financial_event(
+                            control_id="SOX-AR-01",
+                            accounting_period=sox.extract_period_key(body) or sox.current_period_key(),
+                            account_id=acc_id,
+                            event_type="HANDOVER_COMMISSION_RELEASE",
+                            before_value_zar=0.0,
+                            after_value_zar=est_comm,
+                            maker_id=str(item["drafted_by"]),
+                            checker_id=audit_actor,
+                            reason_code=item["reference"],
+                            audit_seq=rec["seq"],
+                        )
                 item["receipt"] = _receipt(rec)
                 pf.storage.save_hitl_pack(acc_id, "AOD" if kind == "aod" else "HANDOVER", item)
                 wh_event = "HITL_APPROVED" if item["decision"]["decision"] == "APPROVE" else "HITL_REJECTED"
@@ -1680,7 +1960,15 @@ def _workflow_post(self, acc_id: str, action: str, body: dict, session: dict | N
                     },
                 }))
                 resp_payload = {kind: item, "receipt": item["receipt"]}
+    except governance.PanelComplianceError as e:
+        with pf.lock:
+            pf.audit.append("PANEL_HANDOVER_BLOCKED", actor, {"panel": e.panel.get("panel_name"), "reasons": e.reasons}, account_id=acc_id)
+        return self._send(409, {"error": str(e), "code": e.code, "blocked": True, "panel": e.panel, "reasons": e.reasons})
+    except sox.PeriodSealedError as e:
+        return self._send(409, {"error": str(e), "code": "PERIOD_SEALED_SOX", "period_key": e.period_key, "blocked": True})
     except handovers.MakerCheckerError as e:
+        with pf.lock:
+            pf.sox.record_sod_violation(actor, action, str(e), account_id=acc_id)
         return self._send(403, {"error": str(e)})
     except handovers.GateBlocked as e:
         return self._send(409, {"error": "Blocked by the statutory gate", "blocked": True, "checks": e.checks})
@@ -1694,6 +1982,393 @@ def _workflow_post(self, acc_id: str, action: str, body: dict, session: dict | N
 
 
 Handler._workflow_post = _workflow_post
+
+
+def _handle_v14_post(self: Handler, path: str, parts: list[str], body: dict, *, session: dict | None, token_invalid: bool):
+    pf = self._pf()
+
+    # ---- Universal 8-Connector Enterprise Hub
+    if len(parts) == 5 and parts[:3] == ["api", "connectors", "hub"] and parts[4] in ("dry-run", "sync"):
+        adapter_id, mode = parts[3], parts[4]
+        api_key_ok = pf.auth.verify_api_key(self.headers)
+        if not api_key_ok:
+            if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action=f"connectors/hub/{adapter_id}/{mode}"):
+                return
+        actor = "hub.api" if api_key_ok else (session["username"] if session else str(body.get("actor") or "agent.demo"))
+        try:
+            if mode == "dry-run":
+                return self._send(200, connector_hub.dry_run_adapter(pf, adapter_id, body, actor=actor))
+            return self._send(200, connector_hub.sync_adapter(pf, adapter_id, body, actor=actor))
+        except connector_hub.HubConnectorError as e:
+            return self._send(400, {"error": str(e)})
+        except sox.PeriodSealedError as e:
+            return self._send(409, {"error": str(e), "code": "PERIOD_SEALED_SOX", "period_key": e.period_key, "blocked": True})
+        except governance.PanelComplianceError as e:
+            return self._send(409, {"error": str(e), "code": e.code, "blocked": True, "panel": e.panel, "reasons": e.reasons})
+
+    # ---- G.E.A.R. Governance POST routes
+    if path == "/api/governance/kill-switch":
+        if not self._require_role(session, token_invalid, allowed_roles=("APPROVER",), mutating=True, action="governance/kill-switch"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "approver.demo")
+        engaged = bool(body.get("engaged", not pf.governance.is_kill_switch_engaged()))
+        with pf.lock:
+            res = pf.governance.set_kill_switch(engaged, str(body.get("reason") or ""), actor=actor)
+            pf.policy["ai_kill_switch"] = engaged
+            pf.recompute_all_decisions()
+            rec = res["audit_record"]
+        return self._send(200, {"ok": True, "kill_switch": res["kill_switch"], "receipt": _receipt(rec)})
+
+    if path == "/api/governance/models":
+        if not self._require_role(session, token_invalid, allowed_roles=("APPROVER",), mutating=True, action="governance/models"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "approver.demo")
+        try:
+            with pf.lock:
+                res = pf.governance.upsert_model(body, actor=actor)
+        except governance.GovernanceValidationError as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "model": res["model"], "receipt": _receipt(res["audit_record"])})
+
+    if path == "/api/governance/panels":
+        if not self._require_role(session, token_invalid, allowed_roles=("APPROVER",), mutating=True, action="governance/panels"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "approver.demo")
+        try:
+            with pf.lock:
+                res = pf.governance.upsert_panel(body, actor=actor)
+        except governance.GovernanceValidationError as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "panel": res["panel"], "receipt": _receipt(res["audit_record"])})
+
+    if path == "/api/governance/popia-s71/contest":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/popia-s71/contest"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+        acc_id = str(body.get("account_id") or "").strip()
+        try:
+            with pf.lock:
+                acc, dec = pf._lookup_account(acc_id)
+                if not acc:
+                    return self._send(404, {"error": f"account {acc_id!r} not found"})
+                res = pf.governance.create_contest(acc, dec, str(body.get("reason") or ""), submitted_by=actor, sla_days=int(body.get("sla_days") or 5))
+                if acc.get("desk") == "TRADE_CREDIT":
+                    ta = pf.tradecredit._accounts[acc_id]  # noqa: SLF001
+                    ta.setdefault("flags", {})["popia_s71_contest"] = True
+                    ta["popia_s71_paused"] = True
+                    pf.storage.save_trade_account(ta)
+                else:
+                    acc.setdefault("flags", {})["popia_s71_contest"] = True
+                    acc["popia_s71_paused"] = True
+                    muts = pf.storage.get_state("account_mutations") or {}
+                    muts[acc_id] = {**muts.get(acc_id, {}), "popia_s71_paused": True, "flags": dict(acc["flags"])}
+                    pf.storage.set_state("account_mutations", muts)
+                pf.recompute_all_decisions()
+        except governance.GovernanceValidationError as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "contest": res["contest"], "escalation_paused": True, "receipt": _receipt(res["audit_record"])})
+
+    if len(parts) == 6 and parts[:4] == ["api", "governance", "popia-s71", "contest"] and parts[5] == "resolve":
+        contest_id = parts[4]
+        if not self._require_role(session, token_invalid, allowed_roles=("APPROVER",), mutating=True, action="governance/popia-s71/resolve"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "approver.demo")
+        try:
+            with pf.lock:
+                res = pf.governance.resolve_contest(
+                    contest_id,
+                    str(body.get("outcome") or body.get("resolution_outcome") or ""),
+                    str(body.get("resolution_reason") or body.get("reason") or ""),
+                    resolved_by=actor,
+                )
+                acc_id = res["contest"]["account_id"]
+                remaining = [c for c in pf.governance.list_contests()["contests"] if c["account_id"] == acc_id and c["status"] == "OPEN"]
+                if not remaining:
+                    acc, _ = pf._lookup_account(acc_id)
+                    if acc and acc.get("desk") != "TRADE_CREDIT":
+                        acc["popia_s71_paused"] = False
+                        acc.setdefault("flags", {})["popia_s71_contest"] = False
+                        muts = pf.storage.get_state("account_mutations") or {}
+                        muts[acc_id] = {**muts.get(acc_id, {}), "popia_s71_paused": False, "flags": dict(acc["flags"])}
+                        pf.storage.set_state("account_mutations", muts)
+                    elif acc and acc_id in pf.tradecredit._accounts:  # noqa: SLF001
+                        ta = pf.tradecredit._accounts[acc_id]  # noqa: SLF001
+                        ta["popia_s71_paused"] = False
+                        ta.setdefault("flags", {})["popia_s71_contest"] = False
+                        pf.storage.save_trade_account(ta)
+                    pf.recompute_all_decisions()
+        except KeyError:
+            return self._send(404, {"error": "contest not found"})
+        except governance.GovernanceValidationError as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {
+            "ok": True,
+            "contest": res["contest"],
+            "meaningful_human_override_rate_pct": res["meaningful_human_override_rate_pct"],
+            "resolved_count": res["resolved_count"],
+            "overridden_count": res["overridden_count"],
+            "receipt": _receipt(res["audit_record"]),
+        })
+
+    if path == "/api/governance/anchor-export":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/anchor-export"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "approver.demo")
+        with pf.lock:
+            anchor = pf.governance.build_anchor_receipt()
+            rec = pf.audit.append(
+                "HASH_ANCHOR_EXPORTED",
+                actor,
+                {"head_hash": anchor["head_hash"], "merkle_root": anchor["merkle_root"], "checked_records": anchor["checked_records"]},
+            )
+        return self._send(200, {**anchor, "receipt": _receipt(rec)})
+
+    if path == "/api/governance/incidents":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/incidents"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+        try:
+            with pf.lock:
+                res = pf.governance.create_incident(body, actor=actor)
+        except governance.GovernanceValidationError as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "incident": res["incident"], "receipt": _receipt(res["audit_record"])})
+
+    if len(parts) == 5 and parts[:3] == ["api", "governance", "incidents"] and parts[4] == "update":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/incidents/update"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+        try:
+            with pf.lock:
+                res = pf.governance.update_incident(parts[3], body, actor=actor)
+        except KeyError:
+            return self._send(404, {"error": "incident not found"})
+        except governance.GovernanceValidationError as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "incident": res["incident"], "receipt": _receipt(res["audit_record"])})
+
+    # ---- ISO IMS POST routes
+    if path == "/api/governance/iso/dsar":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/iso/dsar"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+        acc_id = str(body.get("account_id") or "").strip()
+        try:
+            with pf.lock:
+                acc, _ = pf._lookup_account(acc_id)
+                has_records = bool(acc is not None or pf.audit.latest(1, account_id=acc_id))
+                res = pf.iso.create_dsar(body, actor=actor, has_active_records=has_records)
+        except iso_ims.IsoValidationError as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "dsar": res["dsar"], "receipt": _receipt(res["audit_record"])})
+
+    if len(parts) == 6 and parts[:4] == ["api", "governance", "iso", "dsar"] and parts[5] == "complete":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/iso/dsar/complete"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "approver.demo")
+        try:
+            with pf.lock:
+                res = pf.iso.complete_dsar(parts[4], actor=actor, note=str(body.get("note") or ""))
+        except KeyError:
+            return self._send(404, {"error": "DSAR request not found"})
+        return self._send(200, {"ok": True, "dsar": res["dsar"], "receipt": _receipt(res["audit_record"])})
+
+    if path == "/api/governance/iso/capa":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/iso/capa"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+        try:
+            with pf.lock:
+                res = pf.iso.create_capa(body, actor=actor)
+        except iso_ims.IsoValidationError as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "capa": res["capa"], "receipt": _receipt(res["audit_record"])})
+
+    if len(parts) == 6 and parts[:4] == ["api", "governance", "iso", "capa"] and parts[5] == "status":
+        capa_id = parts[4]
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/iso/capa/status"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "approver.demo")
+        try:
+            with pf.lock:
+                res = pf.iso.update_capa_status(capa_id, str(body.get("status") or ""), actor=actor, note=str(body.get("note") or body.get("verification_note") or ""))
+        except KeyError:
+            return self._send(404, {"error": "CAPA item not found"})
+        except iso_ims.IsoMakerCheckerError as e:
+            with pf.lock:
+                pf.sox.record_sod_violation(actor, f"iso/capa/{capa_id}/status", str(e))
+            return self._send(403, {"error": str(e)})
+        except iso_ims.IsoValidationError as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "capa": res["capa"], "receipt": _receipt(res["audit_record"])})
+
+    if path == "/api/governance/iso/risks":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/iso/risks"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+        try:
+            with pf.lock:
+                res = pf.iso.upsert_risk(body, actor=actor)
+        except (iso_ims.IsoValidationError, ValueError, TypeError) as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "risk": res["risk"], "receipt": _receipt(res["audit_record"])})
+
+    if path == "/api/governance/iso/bcms/drills":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/iso/bcms/drills"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+
+        def _probe():
+            sample_acc = pf.accounts[0] if pf.accounts else data.generate_accounts(1, seed=42)[0]
+            p = pf.model.predict(sample_acc)
+            v = compliance.evaluate(sample_acc, date.today(), pf.policy)
+            return {"ok": 0.0 <= p <= 1.0 and isinstance(v["checks"], list), "account_id": sample_acc["account_id"], "p_pay": round(p, 4)}
+
+        with pf.lock:
+            res = pf.iso.run_continuity_drill(_probe, actor=actor, scenario=str(body.get("scenario") or ""))
+        return self._send(200, {"ok": True, "drill": res["drill"], "receipt": _receipt(res["audit_record"])})
+
+    # ---- SOX 302/404/802 POST routes
+    if path == "/api/governance/sox/financial-events":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/sox/financial-events"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+        try:
+            with pf.lock:
+                pk = pf.sox.check_period_open(body, actor, "governance/sox/financial-events", account_id=body.get("account_id"))
+                rec = pf.audit.append(
+                    "SOX_FINANCIAL_EVENT_LOGGED",
+                    actor,
+                    {
+                        "control_id": body.get("control_id") or "SOX-AR-01",
+                        "accounting_period": pk,
+                        "event_type": body.get("event_type") or "MANUAL_ADJUSTMENT",
+                        "before_value_zar": float(body.get("before_value_zar") or 0.0),
+                        "after_value_zar": float(body.get("after_value_zar") or 0.0),
+                    },
+                    account_id=body.get("account_id"),
+                )
+                ev = pf.sox.record_financial_event(
+                    control_id=str(body.get("control_id") or "SOX-AR-01"),
+                    accounting_period=pk,
+                    account_id=body.get("account_id"),
+                    event_type=str(body.get("event_type") or "MANUAL_ADJUSTMENT"),
+                    before_value_zar=float(body.get("before_value_zar") or 0.0),
+                    after_value_zar=float(body.get("after_value_zar") or 0.0),
+                    maker_id=str(body.get("maker_id") or actor),
+                    checker_id=str(body.get("checker_id") or ""),
+                    reason_code=str(body.get("reason_code") or "MANUAL"),
+                    audit_seq=rec["seq"],
+                )
+        except sox.PeriodSealedError as e:
+            return self._send(409, {"error": str(e), "code": "PERIOD_SEALED_SOX", "period_key": e.period_key, "blocked": True})
+        except (sox.SoxValidationError, ValueError, TypeError) as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "event": ev, "receipt": _receipt(rec)})
+
+    if len(parts) == 6 and parts[:4] == ["api", "governance", "sox", "periods"] and parts[5] == "seal":
+        period_key = parts[4]
+        if not self._require_role(session, token_invalid, allowed_roles=("APPROVER",), mutating=True, action="governance/sox/periods/seal"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "approver.demo")
+        try:
+            with pf.lock:
+                res = pf.sox.seal_period(period_key, actor=actor)
+        except sox.SoxValidationError as e:
+            return self._send(400, {"error": str(e)})
+        out = {"ok": True, "period": res["period"], "already_sealed": res["already_sealed"]}
+        if res["audit_record"]:
+            out["receipt"] = _receipt(res["audit_record"])
+        return self._send(200, out)
+
+    if len(parts) == 6 and parts[:4] == ["api", "governance", "sox", "periods"] and parts[5] == "post-close-adjustment":
+        period_key = parts[4]
+        if not self._require_role(session, token_invalid, allowed_roles=("APPROVER",), mutating=True, action="governance/sox/periods/post-close-adjustment"):
+            return
+        actor = session["username"] if session else str(body.get("checker_id") or body.get("actor") or "approver.demo")
+        try:
+            with pf.lock:
+                res = pf.sox.post_close_adjustment(period_key, body, checker_actor=actor)
+        except sox.SoxSodViolationError as e:
+            with pf.lock:
+                pf.sox.record_sod_violation(actor, f"sox/periods/{period_key}/post-close-adjustment", str(e))
+            return self._send(403, {"error": str(e)})
+        except (sox.SoxValidationError, ValueError, TypeError) as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "event": res["event"], "period": res["period"], "receipt": _receipt(res["audit_record"])})
+
+    if path == "/api/governance/sox/changes":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/sox/changes"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "approver.demo")
+        try:
+            with pf.lock:
+                res = pf.sox.record_change(body, actor=actor, enforce_distinct=True, log_audit=True)
+        except sox.SoxSodViolationError as e:
+            with pf.lock:
+                pf.sox.record_sod_violation(actor, "sox/changes", str(e))
+            return self._send(403, {"error": str(e)})
+        except sox.SoxValidationError as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "change": res["change"], "receipt": _receipt(res["audit_record"])})
+
+    if path == "/api/governance/sox/uar":
+        if not self._require_role(session, token_invalid, allowed_roles=("AGENT", "APPROVER"), mutating=True, action="governance/sox/uar"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "agent.demo")
+        with pf.lock:
+            res = pf.sox.create_uar(
+                str(body.get("quarter") or ""),
+                pf.auth.list_users(),
+                pf.auth.api_key_hint,
+                actor=actor,
+                notes=str(body.get("notes") or ""),
+            )
+        return self._send(200, {"ok": True, "review": res["review"], "receipt": _receipt(res["audit_record"])})
+
+    if path == "/api/governance/sox/uar/certify":
+        if not self._require_role(session, token_invalid, allowed_roles=("APPROVER",), mutating=True, action="governance/sox/uar/certify"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "approver.demo")
+        try:
+            with pf.lock:
+                res = pf.sox.certify_uar(
+                    body.get("review_id"),
+                    checker_actor=actor,
+                    notes=str(body.get("notes") or ""),
+                    users=pf.auth.list_users(),
+                    api_key_hint=pf.auth.api_key_hint,
+                    quarter=str(body.get("quarter") or ""),
+                )
+        except KeyError:
+            return self._send(404, {"error": "UAR review not found"})
+        except sox.SoxSodViolationError as e:
+            with pf.lock:
+                pf.sox.record_sod_violation(actor, "sox/uar/certify", str(e))
+            return self._send(403, {"error": str(e)})
+        return self._send(200, {"ok": True, "review": res["review"], "receipt": _receipt(res["audit_record"])})
+
+    if path == "/api/governance/sox/section-302/attest":
+        if not self._require_role(session, token_invalid, allowed_roles=("APPROVER",), mutating=True, action="governance/sox/section-302/attest"):
+            return
+        actor = session["username"] if session else str(body.get("actor") or "approver.demo")
+        try:
+            with pf.lock:
+                ver = pf.audit.verify()
+                sox_sum = pf.sox.get_summary(chain_valid=ver["valid"])
+                res = pf.sox.attest_section_302(
+                    period_key=str(body.get("period_key") or sox.current_period_key()),
+                    actor=actor,
+                    head_hash=ver["head_hash"],
+                    checked_records=ver["checked_records"],
+                    open_deficiencies=sox_sum["open_deficiencies"],
+                    statement=str(body.get("statement") or ""),
+                )
+        except sox.SoxValidationError as e:
+            return self._send(400, {"error": str(e)})
+        return self._send(200, {"ok": True, "attestation": res["attestation"], "receipt": _receipt(res["audit_record"])})
+
+    return self._send(404, {"error": "not found"})
 
 
 def main():
