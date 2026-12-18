@@ -46,6 +46,7 @@ body{
 a{color:#38bdf8}
 a:hover{color:#7dd3fc}
 code{background:rgba(15,23,42,.85);color:#7dd3fc;padding:1px 5px;border-radius:5px;border:1px solid rgba(56,189,248,.22);font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+td code{white-space:nowrap}
 hr{border:0;border-top:1px solid var(--line)}
 /* Thin dark scrollbars */
 ::-webkit-scrollbar{width:8px;height:8px}
@@ -62,13 +63,13 @@ nav{
   box-shadow:6px 0 28px rgba(0,0,0,.55),inset -1px 0 0 rgba(255,255,255,.04);
   color:#e2e8f0;
   display:flex;flex-direction:column;
-  padding:14px 12px 0;
+  padding:10px 10px 0;
   overflow:hidden;
 }
 .nav-brand{
-  padding:2px 6px 10px;
+  padding:2px 6px 8px;
   border-bottom:1px solid rgba(148,163,184,.16);
-  margin-bottom:10px;
+  margin-bottom:8px;
   flex:none;
 }
 nav .logo{
@@ -83,9 +84,9 @@ nav .logo .ver{
   -webkit-text-fill-color:#6ee7b7;
 }
 nav .sub{font-size:11.5px;color:#94a3b8;margin:2px 0 0;font-weight:500}
-.nav-scroll{flex:1;overflow-y:auto;padding:2px 2px 12px;min-height:0}
+.nav-scroll{flex:1;overflow-y:auto;padding:1px 2px 8px;min-height:0}
 .nav-sec{
-  margin-bottom:12px;padding:8px 8px 6px;border-radius:12px;
+  margin-bottom:8px;padding:6px 6px 5px;border-radius:11px;
   background:rgba(15,23,42,.55);
   border:1px solid rgba(148,163,184,.12);
 }
@@ -94,8 +95,8 @@ nav .sub{font-size:11.5px;color:#94a3b8;margin:2px 0 0;font-weight:500}
 .nav-sec.sec-gov{border-color:rgba(251,191,36,.26);background:linear-gradient(180deg,rgba(245,158,11,.10),rgba(15,23,42,.55))}
 .nav-hdr{
   display:inline-flex;align-items:center;gap:6px;
-  font-size:9.8px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;
-  padding:3px 9px;border-radius:999px;margin:0 0 7px;width:100%;
+  font-size:9.6px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;
+  padding:2.5px 9px;border-radius:999px;margin:0 0 5px;width:100%;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(0,0,0,.35);
 }
 .nav-hdr.cobalt{background:linear-gradient(90deg,#1d4ed8,#0284c7);color:#f0f9ff;border:1px solid rgba(125,211,252,.45)}
@@ -108,9 +109,10 @@ nav button[data-view]{
   border:1px solid rgba(148,163,184,.18);
   border-bottom:3px solid #070c18;
   color:#e2e8f0;
-  padding:7px 9px;border-radius:9px;
-  font:inherit;font-size:12.2px;font-weight:600;
-  cursor:pointer;margin-bottom:5px;
+  padding:8px 12px;border-radius:8px;
+  font:inherit;font-size:11.8px;line-height:1.15;font-weight:600;
+  border-bottom-width:2px;
+  cursor:pointer;margin-bottom:3px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 2px 6px rgba(0,0,0,.32);
   transition:transform .11s ease,box-shadow .11s ease,filter .11s ease,border-color .11s ease;
 }
@@ -143,7 +145,7 @@ nav .sec-gov button[data-view].active{
 }
 nav .foot{
   flex:none;display:flex;justify-content:space-between;align-items:center;
-  padding:10px 8px 12px;margin:0 -12px;padding-left:18px;padding-right:14px;
+  padding:8px 8px 9px;margin:0 -10px;padding-left:16px;padding-right:12px;
   border-top:1px solid rgba(148,163,184,.2);
   color:#f1f5f9;font-size:13px;font-weight:650;
   background:linear-gradient(180deg,#0c1528,#070d1b);
@@ -178,11 +180,11 @@ body.nav-open #navBackdrop{display:block}
 #settings div{margin:6px 0}#settings b{display:block;font-size:11px;color:#93c5fd;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 
 /* Main canvas */
-main{padding:18px 22px 36px;width:100%;max-width:1600px;min-width:0;margin:0 auto}
-h1{font-size:23px;font-weight:850;letter-spacing:-.02em;margin:0 0 4px;color:#f8fafc}
-h2{font-size:15px;font-weight:750;margin:0 0 12px;color:#f1f5f9;letter-spacing:-.01em}
+main{padding:10px 16px 28px;width:100%;max-width:1600px;min-width:0;margin:0 auto}
+h1{font-size:20px;font-weight:850;letter-spacing:-.02em;margin:0 0 2px;color:#f8fafc;line-height:1.2}
+h2{font-size:14.5px;font-weight:750;margin:0 0 10px;color:#f1f5f9;letter-spacing:-.01em}
 h3{color:#f1f5f9}
-.lede{color:var(--muted);margin:0 0 16px;font-size:13.5px}
+.lede{color:var(--muted);margin:0 0 10px;font-size:12.5px;line-height:1.35}
 .muted{color:var(--muted)}.small{font-size:12px}
 
 /* Grids */
@@ -200,7 +202,7 @@ h3{color:#f1f5f9}
   box-shadow:var(--card-shadow);
   min-width:0;position:relative;
 }
-.kpi{overflow:hidden;border-top:4px solid #38bdf8}
+.kpi{overflow:hidden;border-top:4px solid #38bdf8;padding:12px 14px}
 .k4 .kpi:nth-child(4n+1){border-top-color:#3b82f6;box-shadow:var(--card-shadow),0 -2px 18px rgba(59,130,246,.16)}
 .k4 .kpi:nth-child(4n+1) .v{color:#60a5fa}
 .k4 .kpi:nth-child(4n+2){border-top-color:#10b981;box-shadow:var(--card-shadow),0 -2px 18px rgba(16,185,129,.16)}
@@ -319,54 +321,63 @@ textarea{width:100%;resize:vertical}
 
 /* Top bar */
 .topbar{
-  display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;
-  margin:0 0 14px;padding:10px 14px;border-radius:14px;
+  display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:0 0 10px;padding:7px 12px;border-radius:12px;
   background:linear-gradient(180deg,#14203b 0%,#0f182e 100%);
   border:1px solid var(--line);box-shadow:var(--card-shadow);
+  min-width:0;
 }
-.topbar-left{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0}
+.topbar-left{display:flex;align-items:center;gap:6px;margin-right:auto;min-width:0;flex:1 1 auto}
+.topbar-actions{display:flex;align-items:center;gap:7px;flex:0 1 auto;flex-wrap:wrap;max-width:100%;min-width:0}
+.topbar .btn,.topbar a.btn{padding:7px 12px;font-size:12.5px;line-height:1.2;border-bottom-width:3px;border-radius:9px;white-space:nowrap;flex-shrink:0}
+#roleBadge{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;padding:2px 8px}
+.sov-pills{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pill.cyan{background:rgba(6,182,212,.22);color:#67e8f9;border-color:rgba(34,211,238,.45)}
 
-/* Dual-Desk Switcher */
+/* Dual-Desk Switcher (single 3-column horizontal row >= 960px) */
 .desk-switcher{
-  display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;margin:0 0 16px;padding:12px 14px;
-  border-radius:16px;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,0.72fr);
+  gap:10px;align-items:stretch;margin:0 0 12px;padding:8px 10px;
+  border-radius:14px;
   background:linear-gradient(180deg,#131e38 0%,#0d1529 100%);
   border:1px solid rgba(148,163,184,.24);
   box-shadow:var(--card-shadow);
+  min-width:0;
 }
 .desk-btn{
-  flex:1;min-width:220px;display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:13px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.28);cursor:pointer;
-  text-align:left;color:#fff;position:relative;
+  min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.28);cursor:pointer;
+  text-align:left;color:#fff;position:relative;overflow:hidden;
   transition:transform .14s ease,box-shadow .14s ease,filter .14s ease,opacity .14s ease;
 }
+.desk-btn > div{min-width:0}
 .desk-btn.retail{
   background:linear-gradient(135deg,#2563eb 0%,#0ea5e9 100%);
-  border-bottom:5px solid #1e3a8a;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 8px 22px rgba(14,165,233,.34);
+  border-bottom:4px solid #1e3a8a;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 6px 18px rgba(14,165,233,.32);
 }
 .desk-btn.trade{
   background:linear-gradient(135deg,#7c3aed 0%,#c026d3 100%);
-  border-bottom:5px solid #581c87;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 8px 22px rgba(192,38,211,.34);
+  border-bottom:4px solid #581c87;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 6px 18px rgba(192,38,211,.32);
 }
 .desk-btn:hover{transform:translateY(-2px);filter:brightness(1.07)}
 .desk-btn:active{transform:translateY(3px)}
-.desk-btn.inactive{opacity:.68;filter:saturate(.78)}
-.desk-btn.active{opacity:1;outline:2px solid rgba(255,255,255,.88);outline-offset:2px}
-.desk-btn .dt{font-size:15px;font-weight:850;letter-spacing:-.01em;text-shadow:0 1px 2px rgba(0,0,0,.3)}
-.desk-btn .ds{font-size:11.5px;color:#f1f5f9;opacity:.94;margin-top:2px}
+.desk-btn.inactive{opacity:.72;filter:saturate(.82)}
+.desk-btn.active{opacity:1;outline:2px solid rgba(255,255,255,.88);outline-offset:1px}
+.desk-btn .dt{font-size:13.5px;line-height:1.2;font-weight:850;letter-spacing:-.01em;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.desk-btn .ds{font-size:10.8px;line-height:1.25;color:#f1f5f9;opacity:.94;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .desk-btn .dk{
-  font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px;
+  font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:99px;flex-shrink:0;
   background:rgba(7,12,24,.36);border:1px solid rgba(255,255,255,.32);color:#fff;white-space:nowrap;
 }
 .exec-toggle{
-  display:flex;flex-direction:column;justify-content:center;align-items:center;
-  padding:11px 16px;border-radius:14px;
-  border:1px solid rgba(56,189,248,.42);border-bottom:5px solid #09101f;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  padding:10px 12px;border-radius:12px;
+  border:1px solid rgba(56,189,248,.42);border-bottom:4px solid #09101f;
   background:linear-gradient(180deg,#293856 0%,#18243f 100%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 6px 16px rgba(0,0,0,.45);
-  color:#f8fafc;font-weight:750;font-size:12.5px;cursor:pointer;min-width:175px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 5px 14px rgba(0,0,0,.45);
+  color:#f8fafc;font-weight:750;font-size:12.5px;line-height:1.2;cursor:pointer;min-width:0;
   transition:transform .12s,filter .12s,box-shadow .12s;
 }
 .exec-toggle:hover{transform:translateY(-1px);filter:brightness(1.1);border-color:rgba(125,211,252,.7)}
@@ -621,10 +632,36 @@ body.plugin-mode #pluginRoot{display:block}
   border:1px solid rgba(52,211,153,.42);
 }
 
-/* Responsive Breakpoints: sidebar stays LOCKED at >= 900px; KPI stays 4-col at >= 1024px */
+/* Responsive Breakpoints: sidebar LOCKED >= 900px; topbar single-row >= 1024px; desk-switcher 3-col >= 960px; KPI 4-col >= 1024px */
+@media(min-width:1024px){
+  .topbar,.topbar-actions{flex-wrap:nowrap}
+}
+@media(min-width:1024px) and (max-width:1199px){
+  .topbar{padding:6px 8px;gap:6px}
+  .topbar .btn,.topbar a.btn{padding:6px 9px;font-size:11.5px}
+  #roleBadge{max-width:140px;font-size:10.5px}
+  .desk-btn{padding:8px 10px}
+  .desk-btn .dt{font-size:12.5px}
+}
+@media(max-height:800px){
+  nav{padding-top:6px}
+  .nav-brand{padding:0 4px 5px;margin-bottom:5px}
+  .nav-sec{margin-bottom:5px;padding:4px 5px 3px}
+  .nav-hdr{margin-bottom:3px;padding:2px 8px;font-size:9px}
+  nav button[data-view]{padding:4.5px 10px;font-size:11.2px;margin-bottom:2px}
+  nav .foot{padding:6px 12px 7px 16px}
+}
 @media(max-width:1360px){.gear-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:1160px){.uw-grid{grid-template-columns:1fr}.exec-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.flow-bar{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:1023px){.k4{grid-template-columns:repeat(2,minmax(0,1fr))}.c2,.c32{grid-template-columns:1fr}}
+@media(max-width:1023px){
+  .k4{grid-template-columns:repeat(2,minmax(0,1fr))}.c2,.c32{grid-template-columns:1fr}
+  .topbar{justify-content:flex-start}
+  .topbar-actions{width:100%;justify-content:flex-start}
+}
+@media(max-width:959px){
+  .desk-switcher{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .exec-toggle{grid-column:span 2}
+}
 @media(max-width:899px){
   .app{padding-left:0}
   main{padding:14px 12px 28px}
@@ -638,12 +675,14 @@ body.plugin-mode #pluginRoot{display:block}
   .kv{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:599px){
-  .k4,.flow-bar,.gear-strip,.exec-grid,.kv,.conn-grid,.fw-grid{grid-template-columns:1fr}
+  .k4,.flow-bar,.gear-strip,.exec-grid,.kv,.conn-grid,.fw-grid,.desk-switcher{grid-template-columns:1fr}
+  .exec-toggle{grid-column:auto;width:100%}
   .slider,.ms,.reason{grid-template-columns:1fr}
   .sop-row{grid-template-columns:24px 1fr}
   .btn,a.btn,.btn3d{white-space:normal;text-align:center;max-width:100%}
+  .topbar .btn,.topbar a.btn{white-space:normal;flex-shrink:1;flex:1 1 auto;padding:6px 9px;font-size:11.5px}
+  #menuBtn{flex:0 0 auto!important;width:38px;padding:6px 0!important}
   .desk-btn{min-width:100%}
-  .exec-toggle{width:100%}
 }
 </style>
 </head>
@@ -653,7 +692,7 @@ body.plugin-mode #pluginRoot{display:block}
 <div class="app">
 <nav aria-label="Primary Navigation">
   <div class="nav-brand">
-    <div class="logo"><span>CollectIQ</span><span class="ver">v1.4.1</span><button type="button" id="navCloseBtn" aria-label="Close navigation">✕</button></div>
+    <div class="logo"><span>CollectIQ</span><span class="ver">v1.4.2</span><button type="button" id="navCloseBtn" aria-label="Close navigation">✕</button></div>
     <div class="sub" id="navDeskSub">Retail / Consumer · NCA Desk</div>
   </div>
   <div class="nav-scroll">
@@ -720,9 +759,11 @@ body.plugin-mode #pluginRoot{display:block}
     <button type="button" class="btn cobalt sm" id="menuBtn" aria-label="Open navigation">☰</button>
     <span class="pill" id="roleBadge">Role: loading…</span>
   </div>
-  <button type="button" class="btn ghost sm" id="topSignBtn">Sign in</button>
-  <a class="btn cobalt sm" href="/docs/collectiq_demo_training.mp4" download>⬇ Download 2:30 MP4 Demo</a>
-  <button type="button" class="btn emerald sm" id="tourBtn">▶ 2:30 Live Demo & Agent Training</button>
+  <div class="topbar-actions">
+    <button type="button" class="btn ghost sm" id="topSignBtn">Sign in</button>
+    <a class="btn cobalt sm" href="/docs/collectiq_demo_training.mp4" download>⬇ Download 2:30 MP4 Demo</a>
+    <button type="button" class="btn emerald sm" id="tourBtn">▶ 2:30 Live Demo & Agent Training</button>
+  </div>
 </div>
 <div class="desk-switcher" id="deskSwitcher" role="tablist" aria-label="Operating Desk Switcher">
   <button type="button" class="desk-btn retail active" id="deskRetailBtn" data-desk="RETAIL_NCA">
@@ -753,12 +794,18 @@ body.plugin-mode #pluginRoot{display:block}
 </div>
 
 <section class="view active" id="overview">
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-    <div>
-      <h1>Portfolio overview</h1>
-      <p class="lede">Every delinquent account scored, checked against conduct rules and given a next best action. Figures are expected 30-day outcomes.</p>
+  <div id="overviewHead" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <div style="min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <h1>Portfolio overview</h1>
+        <span class="sov-pills" id="sovPills">
+          <span class="pill" id="shaPill">✓ SHA-256 Verified</span>
+          <span class="pill cyan" id="offlineRulesPill">Offline Rules</span>
+        </span>
+      </div>
+      <p class="lede" style="margin-bottom:0">Sovereign offline-first scoring: every delinquent account checked against conduct rules and assigned a next best action (30-day outcomes).</p>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
       <span class="pill grey" id="bookBadge">Synthetic book</span>
       <button type="button" class="btn cobalt sm" id="uploadBookBtn">Upload CSV Book</button>
       <a class="btn ghost sm" href="/api/portfolio/template.csv" download>Download CSV Template</a>
@@ -821,6 +868,7 @@ body.plugin-mode #pluginRoot{display:block}
       <tr><td><b>Consent (POPIA)</b></td><td>SMS, WhatsApp and email used only where consent is on file; every message carries an opt-out.</td></tr>
       <tr><td><b>Vulnerable customers</b></td><td>Declared hardship blocks s129 and legal and routes to Customer Assist for an affordable arrangement.</td></tr>
       <tr><td><b>Deceased, sequestration, disputes</b></td><td>Collections stop and the case goes to Estates, Insolvency or Dispute Resolution.</td></tr>
+      <tr><td><b>Legal representative (CFDC Code)</b></td><td>Once a debtor's attorney notifies in writing (Debt Collectors Act 114 of 1998), direct debtor contact is hard-stopped and routed strictly to the legal representative.</td></tr>
     </tbody></table></div>
     <p class="small muted">Thresholds are illustrative and need sign-off by the bank's Legal & Compliance function.</p>
   </div>
@@ -1004,7 +1052,7 @@ body.plugin-mode #pluginRoot{display:block}
       <h1>Governance, ISO IMS &amp; SOX Command Centre</h1>
       <p class="lede" style="margin-bottom:0">G.E.A.R. Executable Governance — 7-Standard ISO IMS, SOX 302/404/802 ICFR &amp; ITGC, and South African &amp; Global AI/Financial Mandates backed by SHA-256 cryptographic proof.</p>
     </div>
-    <span class="pill" style="background:linear-gradient(135deg,#0f766e,#4f46e5);color:#fff;font-weight:700;padding:4px 12px">CollectIQ v1.4 · 17 Frameworks</span>
+    <span class="pill" style="background:linear-gradient(135deg,#0f766e,#4f46e5);color:#fff;font-weight:700;padding:4px 12px">CollectIQ v1.4.2 · 17 Frameworks</span>
   </div>
   <div class="gear-strip" id="gearStrip"></div>
   <div class="export-bar">
@@ -1185,7 +1233,7 @@ body.plugin-mode #pluginRoot{display:block}
       <p class="small">Auto-plays through the real screens with captions, a spotlight, a timeline you can scrub, 1x/1.5x speed and an optional voiceover (muted by default).</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="tourBtn2">▶ Start the 2:30 tour</button>
       <a class="btn ghost" href="/docs/collectiq_demo_training.mp4" download>⬇ Download 2:30 MP4 Demo</a></div>
-      <video id="demoVideo" controls preload="metadata" style="width:100%;margin-top:12px;border-radius:8px;background:#0b1a15" src="/docs/collectiq_demo_training.mp4"></video>
+      <video id="demoVideo" controls playsinline preload="metadata" style="width:100%;margin-top:12px;border-radius:10px;background:#070c18;border:1px solid var(--line)" src="/docs/collectiq_demo_training.mp4"></video>
     </div>
     <div class="card"><h2>Part B: agent & supervisor training</h2>
       <div class="kpi"><div class="l">Your score (best attempt per scenario)</div><div class="v" id="trScore">0 / 500</div><div class="d muted" id="trDone">0 of 5 scenarios attempted</div></div>
@@ -1692,17 +1740,33 @@ async function scoreScenario(id){
 // ------------------------------------------------------------------ 2:30 tour
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TOUR_LEN = 150;
-const CHAPTERS = [[0,'Portfolio overview, payday alignment & uplift'],[22,'Statutory compliance gates first'],[48,'Work queue, reason codes, conduct alerts & copilot'],[75,'PTP follow-ups & HITL approval gates'],[102,'Strategy lab: champion vs challenger'],[126,'Model health & verified SHA-256 audit chain']];
+const CHAPTERS = [
+  [0, 'Sovereign offline-first overview'],
+  [18, 'Desk 1 · Retail NCA & anti-roll'],
+  [42, 'Desk 2 · Trade Credit & UW SOP'],
+  [72, 'G.E.A.R. · 7-ISO IMS & SOX 302/404/802'],
+  [106, 'Targets, commission & coaching'],
+  [125, 'Universal 8-Connector Hub & plugin'],
+  [140, 'SHA-256 & Merkle anchor close'],
+];
 const tour = {on:false, playing:false, t:0, speed:1, idx:-1, muted:true, last:0, busy:false, published:false, acc:null, lastSim:0};
-const showView = v => document.querySelector(`nav button[data-view="${v}"]`).click();
+const showView = v => document.querySelector(`nav button[data-view="${v}"]`)?.click();
+const showGovTab = id => document.querySelector(`.gov-pill[data-gtab="${id}"]`)?.click();
 const closeDrawer = () => $('#drawer').classList.remove('open');
-async function tourAccount(){ if (!tour.acc) tour.acc = (await api('/api/queue?team=Early%20Collections&limit=1'))[0].account_id; return tour.acc; }
+async function tourAccount(){
+  if (!tour.acc) {
+    const q = await api('/api/queue?team=Early%20Collections&limit=1');
+    tour.acc = Array.isArray(q) && q[0] ? q[0].account_id : null;
+  }
+  return tour.acc;
+}
 async function ensureAccount(fresh){
   const id = await tourAccount();
+  if (!id) return;
   if (!document.querySelector('#queue.active')) showView('queue');
   if (fresh || !$('#drawer').classList.contains('open') || !$('#sugBtn')) { await openAccount(id); await sleep(350); }
 }
-async function ensureWorkflowTab(){ await ensureAccount(false); showTab('tabWf', tour.acc); await sleep(450); }
+async function ensureWorkflowTab(){ await ensureAccount(false); if (tour.acc) { showTab('tabWf', tour.acc); await sleep(450); } }
 async function tourSuggest(text){
   if (!$('#utt')) return;
   $('#utt').value = text; $('#sugBtn').click();
@@ -1713,59 +1777,66 @@ function slide(sel, from, to, p){
   if (+el.value !== v) { el.value = v; el.dispatchEvent(new Event('input')); }
   if (performance.now() - tour.lastSim > 900) { tour.lastSim = performance.now(); runSim(); }
 }
+const kpiNum = (k, fb='1 500') => S && S.kpis ? S.kpis[k] : fb;
 const STEPS = [
-  {t:0, spot:'#kpis', enter: async () => { closeDrawer(); showView('overview'); },
-   cap: () => `CollectIQ scores all ${S.kpis.accounts.toLocaleString('en-ZA')} accounts in arrears (${Rm(S.kpis.arrears)}) and gives each one a lawful next best action.`},
-  {t:7, spot:'#cc', cap: () => `Against today's bucket rules, expected net collections rise by ${Rm(S.kpis.uplift_net)} (+${S.kpis.uplift_pct}%), at a lower cost to collect.`},
-  {t:15, spot:'#buckets', cap: () => `Digital nudges land on each customer's payday, and scarce agent calls go where they change the outcome most.`},
-  {t:22, spot:'#stops', enter: async () => { closeDrawer(); showView('compliance'); },
-   cap: () => `The statutory gate runs first. ${S.kpis.specialist} accounts leave collections before anything is scheduled: debt review (NCA s86), estates, disputes and prescribed debt (NCA s126B).`},
-  {t:31, spot:'#guardTable', cap: () => `s129 notice sequencing, contact hours, weekly contact caps and POPIA consent are enforced as configuration owned by Compliance.`},
-  {t:40, spot:'#qt', enter: async () => { closeDrawer(); showView('queue'); $('#fTeam').value = 'Debt Review Desk'; await loadQueue(); },
-   cap: () => `Specialist routing is live: debt-review accounts sit with the Debt Review Desk with no collection activity, and every route is written to the audit chain.`},
-  {t:48, spot:'#dBody .card', enter: async () => { showView('queue'); $('#fTeam').value = 'Early Collections'; await loadQueue(); await ensureAccount(true); },
-   cap: () => `Agents work a ranked queue. Opening a high-value account shows the next best action, the reason codes and every compliance check.`},
-  {t:54, spot:'#brief', enter: async seek => { await ensureAccount(seek); $('#brief').scrollIntoView({block:'center', behavior:'smooth'}); },
-   cap: () => `The guarded GenAI copilot prepares a pre-call brief: what to cover, and which conduct risks to avoid on this call.`},
-  {t:60, spot:'#sug', enter: async seek => { await ensureAccount(seek); await tourSuggest("I lost my job last month and I'm struggling"); },
-   cap: () => `Mid-call, the customer says they lost their job. A hardship conduct alert fires and a compliant, empathetic reply is suggested.`},
-  {t:66, spot:'#sug', enter: async seek => { await ensureAccount(seek); $('#sayBtn')?.click(); await tourSuggest("This isn't my account, I never opened it"); },
-   cap: () => `When the customer disputes the debt, collection wording is blocked by the guardrails and the dispute path is proposed instead.`},
-  {t:71, spot:'#wrap', enter: async seek => { await ensureAccount(seek); $('#sayBtn')?.click(); $('#wrapBtn')?.click(); await sleep(500); $('#wrap').scrollIntoView({block:'center', behavior:'smooth'}); },
-   cap: () => `One click turns the call into a structured record: outcome, vulnerability flags and the follow-up action.`},
-  {t:75, spot:'#wfArr', enter: async () => {
-      await demoLogin('agent.thabo');
-      await ensureWorkflowTab(); const id = tour.acc, w = await api(`/api/account/${id}/workflow`);
-      if (!w.arrangement) { const a = (await api('/api/account/' + id)).account; await post(`/api/account/${id}/arrangement`, {amount: Math.round(a.arrears / 3 * 100) / 100, instalments: 3}); }
-      await loadWorkflow(id); },
-   cap: () => `A payment arrangement aligned to payday. Follow-ups are scheduled automatically: a T-2 reminder, a T+0 payment check and T+2 grace outreach, within consent and contact caps.`},
-  {t:82, spot:'#wfArr', enter: async () => { await demoLogin('agent.thabo'); await ensureWorkflowTab(); await seedEscalation(tour.acc).catch(() => {}); await loadWorkflow(tour.acc); },
-   cap: () => `Two instalments are missed. Each broken promise re-scores the account, and the arrangement escalates for review instead of looping reminders.`},
-  {t:89, spot:'#wfAod', enter: async () => { await ensureWorkflowTab(); await loadWorkflow(tour.acc); $('#wfAod').scrollIntoView({block:'center', behavior:'smooth'}); },
-   cap: () => `An Acknowledgment of Debt and a credit-insurer panel handover pack are drafted. Both are blocked automatically on prescribed debt (s126B), debt review (s86) or a missing s129 period.`},
-  {t:95, spot:'.hitlcard', enter: async () => {
-      await demoLogin('supervisor.lerato');
-      closeDrawer(); showView('hitl'); await loadHitl(); await sleep(300);
-      const card = document.querySelector(`.hitlcard[data-account="${tour.acc}"]`);
-      if (card && card.querySelector('[data-hitl]')) { card.querySelector('[id^="ap-"]').value = 'Lerato Dlamini (Supervisor)'; card.querySelector('[id^="an-"]').value = 'Affordability confirmed; terms reviewed.';
-        await sleep(900); card.querySelector('[data-hitl="APPROVE"]').click(); await sleep(700); } },
-   cap: () => `The hard gate: a named supervisor, not the drafter, re-checks the statutory gate and approves. The decision is sealed with a SHA-256 audit receipt.`},
-  {t:102, spot:'#labCard', enter: async () => { closeDrawer(); showView('lab'); setSliders(policy0); await runSim(); },
-   tick: p => slide('#sCap', policy0.call_capacity, 300, p), dur: 7,
-   cap: () => `Strategy lab: raise agent capacity and the champion/challenger simulation re-runs on the same book, under the same rules.`},
-  {t:110, spot:'#labCard', tick: p => { slide('#sLegalP', policy0.legal_max_propensity, 0.2, p); slide('#sContact', policy0.contact_cap_7d, 2, p); }, dur: 6,
-   cap: () => `Tighten the legal threshold and the contact cap: fewer handovers and fewer contacts, with the impact shown before anything goes live.`},
-  {t:117, spot:'#simOut', enter: async () => {
-      await demoLogin('supervisor.lerato');
-      showView('lab'); $('#sCap').value = 300; $('#sLegalP').value = 0.2; $('#sContact').value = 2;
-      SL.forEach(([sl, v, k, f]) => $(v).textContent = f(+$(sl).value)); await runSim();
-      if (!tour.published) { tour.published = true; await api('/api/strategy/publish', {policy: currentPolicy(), note: 'Published during the 2:30 demo'}); await loadSummary(); toast('Strategy published: queue re-optimised and audit-logged'); } },
-   cap: () => `Publish: the work queue re-optimises and the change is recorded in the SHA-256 audit chain.`},
-  {t:126, spot:'#mk', enter: async () => { showView('model'); },
-   cap: () => `Model health: AUC ${S.model.auc} and Gini ${S.model.gini} on hold-out data, with PSI drift at ${S.model.psi} against clear retrain thresholds.`},
-  {t:134, spot:'#auditBadge', enter: async () => { showView('audit'); await loadAudit(); await verifyChain(); },
-   cap: () => `Every publish, follow-up, approval, specialist route and copilot call is hash-chained with SHA-256. Verify Integrity re-checks the whole chain.`},
-  {t:142, spot:'#at', cap: () => `Tamper-evident evidence for SARB, NCR and FSCA reviews. Next: practise the five agent training scenarios.`},
+  // Beat 1 (0:00–0:18): Sovereign offline-first overview, SHA-256 Verified & Offline Rules pills, 4-column 3D KPIs
+  {t:0, spot:'#overviewHead', enter: async () => { closeDrawer(); switchDesk('RETAIL_NCA', 'overview'); window.scrollTo({top:0, behavior:'smooth'}); },
+   cap: () => `CollectIQ runs 100% sovereign and offline-first by default, with live SHA-256 Verified and Offline Rules status badges and zero mandatory external model calls.`},
+  {t:6, spot:'#kpis',
+   cap: () => S?.kpis ? `Across ${S.kpis.accounts.toLocaleString('en-ZA')} delinquent accounts (${Rm(S.kpis.arrears)}), the 4-column 3D KPI strip tracks expected net recovery of ${Rm(S.kpis.expected_net)} — up ${Rm(S.kpis.uplift_net)} (+${S.kpis.uplift_pct}% net) over static bucket rules.` : `The 4-column 3D KPI strip compares expected net collections, uplift, and specialist routing over static bucket rules.`},
+  {t:12, spot:'#cc',
+   cap: () => `Payday-aligned digital nudges land where they convert best, while scarce agent calls target accounts with the highest marginal value — separating Retail NCA and Trade Credit across one ledger.`},
+  // Beat 2 (0:18–0:42): Desk 1 (Retail NCA) — statutory hard stops, Pre-Dial Statutory Scrub, Pre-90d Anti-Roll Tracing
+  {t:18, spot:'#stops', enter: async () => { closeDrawer(); showView('compliance'); },
+   cap: () => `Desk 1 (Retail NCA): deterministic statutory hard stops run before scoring. ${S?.kpis ? S.kpis.specialist : 'Protected'} accounts exit collections automatically for NCA s86 debt review, s126B prescribed debt, estates, and disputes.`},
+  {t:26, spot:'#guardTable',
+   cap: () => `The CFDC legal representative hard stop halts direct debtor contact once an attorney notifies in writing, alongside NCA s129 sequencing, contact hours, weekly caps, and POPIA consent.`},
+  {t:33, spot:'#dialerKpis', enter: async () => { closeDrawer(); showView('retail_ops'); await loadRetailOps(); },
+   cap: () => `Every Predictive, Progressive, or Preview dialer attempt passes a Pre-Dial Statutory Scrub inside permitted Mon–Sat 08:00–20:00 windows, blocking Sundays and South African public holidays.`},
+  {t:38, spot:'#antiRollTbl',
+   cap: () => `Pre-90-Day Anti-Roll Tracing surfaces 60–89 DPD low-contactability accounts early so bureau and reachability enrichment runs before 90-day default roll.`},
+  // Beat 3 (0:42–1:12): Desk 2 (Trade Credit) — Human-led Underwriting SOP, FX Claims Recon, Liaison Desks, Reinstatement
+  {t:42, spot:'#uwKpis', enter: async () => { closeDrawer(); switchDesk('TRADE_CREDIT', 'tc_uw'); await loadTradeCreditDesk('tc_uw'); },
+   cap: () => `Desk 2 (Trade Credit & Insurer): commercial B2B buyers are cleanly separated from consumer NCA noise, with a human-led 6-point Underwriting SOP and automatic R500k+ Senior Underwriter escalation.`},
+  {t:50, spot:'#uwDetailPane',
+   cap: () => `Underwriters verify bureau, financial, and NCA s4(1) boundary checks with full maker-checker sign-off and SHA-256 receipts before any commercial limit is approved or increased.`},
+  {t:57, spot:'#tc_mit .c32', enter: async () => { closeDrawer(); showView('tc_mit'); await loadTradeCreditDesk('tc_mit'); },
+   cap: () => `Pre-Claim Mitigation pairs LOD plus T+2 cadence with an Import and Export FX Claims Recon calculator covering USD, EUR, and GBP rates, freight, customs duties, credit notes, and insured cover.`},
+  {t:64, spot:'#tc_liaison .c2', enter: async () => { closeDrawer(); showView('tc_liaison'); await loadTradeCreditDesk('tc_liaison'); },
+   cap: () => `Salvages route automatically by balance: R500k+ exposures go to the Attorney Liaison Desk, while sub-R500k balances route to the B-BBEE External DCA Liaison Desk.`},
+  {t:68, spot:'#tcWebhookFeed',
+   cap: () => `Entering pre-claim or settling a salvage automatically adjusts reserves and triggers signed HMAC-SHA256 credit limit suspension or Underwriting Reinstatement webhooks.`},
+  // Beat 4 (1:12–1:46): G.E.A.R. Governance, 7-ISO IMS & SOX 302/404/802 Command Centre
+  {t:72, spot:'#gearStrip', enter: async () => { closeDrawer(); showView('gov_hub'); showGovTab('gt_fw'); await loadGovernanceHub(); },
+   cap: () => `G.E.A.R. Executable Governance unites live 7-ISO IMS readiness, SOX 404 control pass counts, POPIA s71 override rate, the Emergency AI Kill Switch, and the live SHA-256 anchor hash.`},
+  {t:79, spot:'#govFwGrid',
+   cap: () => `The 17-framework crosswalk proves live telemetry across ISO 42001, 27001, 27701, 9001, 31000, 22301, and 37301, SOX 302/404/802, FSCA and PA 11 AI Pillars, POPIA, NCA, CFDC, GOI, Joint Standards 1 and 2, King V, NIST AI RMF, and EU AI Act.`},
+  {t:86, spot:'#gt_iso .bcms-banner', enter: async () => { closeDrawer(); if (!$('#gov_hub.active')) { showView('gov_hub'); await loadGovernanceHub(); } showGovTab('gt_iso'); },
+   cap: () => `Inside the ISO IMS Workbench, operators manage live Statement of Applicability controls, ISO 31000 risks, maker-checker CAPAs, ISO 27701 DSAR retention checks, and 1-click ISO 22301 offline continuity drills.`},
+  {t:93, spot:'#gt_sox .c2', enter: async () => { closeDrawer(); if (!$('#gov_hub.active')) { showView('gov_hub'); await loadGovernanceHub(); } showGovTab('gt_sox'); },
+   cap: () => `The SOX 302/404/802 Workbench enforces Segregation of Duties, logs before-and-after ZAR diffs, seals accounting periods against backdated edits, and supports dual-control post-close adjustments and SOX 302 attestations.`},
+  {t:100, spot:'.export-bar', enter: async () => { closeDrawer(); if (!$('#gov_hub.active')) { showView('gov_hub'); await loadGovernanceHub(); } showGovTab('gt_ai'); },
+   cap: () => `AI Ethics tracks POPIA s71 contests, human override rates, disparate-impact fairness, CFDC panel expiry, and Joint Standard 2 incidents — all exported in one click as a Board, ISO IMS & SOX PBC Assurance Dossier.`},
+  // Beat 5 (1:46–2:05): Targets, Occupancy, Compliance-Gated Commission & Senior Agent Coaching Hub
+  {t:106, spot:'#retailTargetKpis', enter: async () => { closeDrawer(); showView('retail_targets'); await loadRetailOps(); },
+   cap: () => `Daily, weekly, and monthly recovery targets pair live occupancy and PTP kept rates with compliance-gated commission accelerators — zero payout uplift on statutory hard-stop breaches.`},
+  {t:114, spot:'#retailCoachTbl',
+   cap: () => `The Senior Agent Coaching Hub links QA conduct scores directly to targeted coaching actions and SHA-256-sealed daily accuracy verification sign-offs.`},
+  {t:120, spot:'#tcTargetKpis', enter: async () => { closeDrawer(); showView('tc_targets'); await loadTradeCreditDesk('tc_targets'); },
+   cap: () => `Trade Credit consultants get parallel salvage recovery targets, LOD SLA tracking, and daily accuracy sign-offs under the same immutable ledger.`},
+  // Beat 6 (2:05–2:20): Universal 8-Connector Hub & /plugin Fiori sidebar
+  {t:125, spot:'#connGrid', enter: async () => { closeDrawer(); showView('conn_hub'); await loadConnectorHub(); },
+   cap: () => `The Universal 8-Connector Enterprise Hub preserves verified SAP S/4HANA FI-CA and FSCM adapters alongside Collections Core, Legal Matter, Credit Insurance Core, Predictive Dialer, Payment Rail, and Bureau/CIPC Trace.`},
+  {t:132, spot:'#connOut', enter: async () => {
+      closeDrawer(); if (!$('#conn_hub.active')) { showView('conn_hub'); await loadConnectorHub(); }
+      if (AUTH.role !== 'AUDITOR') { document.querySelector('[data-cdry="sap_fica"]')?.click(); await sleep(450); }
+    },
+   cap: () => `Every adapter supports zero-mutation dry-runs and canonical sync with PII masking, SOX diffs, and SHA-256 receipts — plus the embeddable /plugin Fiori/CRM sidebar for clean-core deployments.`},
+  // Beat 7 (2:20–2:30): Cryptographic SHA-256 & External Merkle Anchor close
+  {t:140, spot:'#auditBadge', enter: async () => { closeDrawer(); showView('audit'); await loadAudit(); await verifyChain(); },
+   cap: () => `Every decision, approval, drill, sync, and attestation is sealed into a tamper-evident SHA-256 hash chain with exportable 7-year External Merkle Anchor receipts for WORM archival.`},
+  {t:145, spot:'#at',
+   cap: () => `CollectIQ — sovereign, lawful, explainable, and cryptographically audited collections and trade credit. Next: practise the five interactive agent training scenarios.`},
 ];
 STEPS.forEach((s, i) => { if (!s.enter) { s.enter = STEPS[i-1].enter; s.inherited = true; } });
 const fmtT = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
@@ -2892,7 +2963,17 @@ initAuth().then(() => {
   }
   refreshHitlCount();
   refreshPluginInspector();
-  api('/api/genai/status').then(g => { $('#genai').textContent = g.provider === 'claude' ? 'LLM copilot (' + g.model + ')' : 'Offline rules copilot'; });
+  api('/api/genai/status').then(g => {
+    const isLlm = g && g.provider === 'claude';
+    $('#genai').textContent = isLlm ? 'LLM copilot (' + g.model + ')' : 'Offline rules copilot';
+    if ($('#offlineRulesPill')) $('#offlineRulesPill').textContent = isLlm ? 'Rules-First · LLM' : 'Offline Rules';
+  }).catch(() => {});
+  api('/api/health').then(h => {
+    if ($('#shaPill') && h && typeof h.audit_valid === 'boolean') {
+      $('#shaPill').className = h.audit_valid ? 'pill' : 'pill red';
+      $('#shaPill').textContent = h.audit_valid ? '✓ SHA-256 Verified' : '✕ SHA-256 Check Needed';
+    }
+  }).catch(() => {});
   loadSummary().then(runSim);
 });
 </script>

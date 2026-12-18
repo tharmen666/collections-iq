@@ -1,34 +1,30 @@
-"""Master orchestrator for the 2:30 CollectIQ demo & training video.
+"""Master orchestrator for the 2:30 CollectIQ v1.4.2 executive demo & training video.
 
-    python scripts/generate_demo_video.py                 -> docs/collectiq_demo_training.mp4
-    python scripts/generate_demo_video.py --renderer 2d   (skip Blender)
-    python scripts/generate_demo_video.py --seconds 5 --size 640x360 --out demo.mp4   (quick test)
+    python scripts/generate_demo_video.py --renderer 2d --captures-dir path/to/captures
+    python scripts/generate_demo_video.py --renderer 2d   (standalone 3D Midnight Obsidian Pillow render)
+    python scripts/generate_demo_video.py --seconds 1 --renderer 2d --no-voice --size 320x180 --out t.mp4
 
 Pipeline
-  1. Build the platform and collect real figures (portfolio, model, compliance, training verdicts,
-     an arrangement that escalates, an AOD approved at the HITL gate and its SHA-256 receipt).
-  2. Narration: each line is spoken with the Windows speech engine (System.Speech) when available,
-     placed on the 150-second timeline and mixed into one WAV.
-  3. Lip-sync: per video frame, a viseme (from the narration text) and mouth openness (from the
-     loudness of the voice track) are written to docs/build/visemes.json.
-  4. Render: Blender headless (scripts/blender_render_demo.py: 3D studio, screen, presenter with
-     shape-key lip-sync, multi-angle cameras) when Blender is found via shutil.which("blender") or
-     a standard install folder; otherwise the 2D multi-angle renderer in this file (wide,
-     over-the-shoulder perspective, close-up and presenter shots, with the same visemes).
-  5. Encode 1920x1080, 30 fps, H.264 + AAC narration with ffmpeg (PATH or imageio-ffmpeg) and
-     verify the duration.
-
-Needs Pillow; ffmpeg via PATH or `pip install imageio-ffmpeg`. Blender and the speech engine are optional.
+  1. Load live platform telemetry (portfolio, Desk 1 Retail NCA, Desk 2 Trade Credit, G.E.A.R.
+     Governance, 7-ISO IMS, SOX 302/404/802, 8-Connector Hub, SHA-256 chain & Merkle root).
+  2. Narration: synthesize each line via Windows SAPI COM (win32com) when available (no shell
+     script execution required), auto-pacing to each slot and mixing into 22.05 kHz mono WAV.
+  3. Lip-sync: write per-frame viseme & loudness envelopes to <build-dir>/visemes.json.
+  4. Render: 1920x1080 30 fps 3D Midnight Obsidian visuals across 7 executive beats — either
+     compositing crisp live browser captures (--captures-dir) with smooth Ken Burns motion,
+     neon accent bezels, and executive intro/outro cards, or rendering standalone Pillow scenes.
+  5. Encode H.264 + AAC with `-movflags +faststart` and bitrate cap so output stays <= 30 MB.
 """
 from __future__ import annotations
 
+import json
 import math
-import os  # noqa: F401
 import shutil
 import subprocess
 import sys
 import time
-from datetime import date
+import wave
+from array import array
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,31 +35,102 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 W, H, FPS, SECONDS = 1920, 1080, 30, 150
 OUT = ROOT / "docs" / "collectiq_demo_training.mp4"
 
-# palette
-BG = (245, 246, 244)
-INK = (23, 32, 28)
-MUTED = (93, 106, 100)
-LINE = (226, 230, 227)
-BRAND = (15, 92, 74)
-BRAND2 = (29, 138, 111)
-SOFT = (231, 242, 238)
-DARK = (16, 35, 29)
-AMBER = (183, 121, 31)
-AMBER_SOFT = (253, 243, 225)
-RED = (180, 52, 47)
-RED_SOFT = (251, 233, 231)
-GREY = (154, 165, 160)
+# 3D Midnight Obsidian palette (matches web/index.html v1.4.2)
+BG = (7, 12, 24)
+BG2 = (11, 18, 36)
+SIDEBAR = (15, 23, 42)
+PANEL = (19, 29, 53)
+PANEL2 = (23, 36, 66)
+INK = (248, 250, 252)
+MUTED = (203, 213, 225)
+DIM = (148, 163, 184)
+LINE = (46, 62, 92)
+DARK = (9, 14, 28)
+EMERALD = (16, 185, 129)
+CYAN = (6, 182, 212)
+SKY = (56, 189, 248)
+COBALT = (37, 99, 235)
+VIOLET = (124, 58, 237)
+FUCHSIA = (192, 38, 211)
+AMBER = (245, 158, 11)
+GOLD = (251, 191, 36)
+CRIMSON = (239, 68, 68)
 WHITE = (255, 255, 255)
-GOLD = (245, 184, 61)
+TRACK = (12, 20, 38)
 
+# 7 Executive Beats (exact 2:30 / 150s cadence)
 CHAPTERS = [
-    (0, "Portfolio overview, payday alignment & uplift"),
-    (22, "Statutory compliance gates first"),
-    (48, "Work queue, copilot & conduct alerts"),
-    (75, "PTP follow-ups & HITL approval gates"),
-    (102, "Champion vs challenger strategy lab"),
-    (118, "Agent training scenarios"),
-    (132, "Model health & SHA-256 audit chain"),
+    (0, "Sovereign offline-first overview"),
+    (18, "Desk 1 · Retail NCA & anti-roll"),
+    (42, "Desk 2 · Trade Credit & UW SOP"),
+    (72, "G.E.A.R. · 7-ISO IMS & SOX 302/404/802"),
+    (106, "Targets, commission & coaching"),
+    (125, "Universal 8-Connector Hub & plugin"),
+    (140, "SHA-256 & Merkle anchor close"),
+]
+
+CHAPTER_ACCENTS = [
+    (EMERALD, CYAN),     # 1 Overview
+    (COBALT, SKY),       # 2 Desk 1 Retail NCA
+    (VIOLET, FUCHSIA),   # 3 Desk 2 Trade Credit
+    (AMBER, GOLD),       # 4 G.E.A.R. Governance
+    (EMERALD, SKY),      # 5 Targets & Coaching
+    (CYAN, COBALT),      # 6 8-Connector Hub
+    (EMERALD, GOLD),     # 7 SHA-256 & Merkle close
+]
+
+# Narration (start_s, latest_end_s, text) — strictly white-label (zero real company/vendor names)
+NARRATION = [
+    (0.4, 9.0, "Welcome to CollectIQ. A sovereign, offline-first intelligence platform for collections and trade credit, backed by live SHA-256 verification and deterministic rules."),
+    (9.3, 17.6, "Across fifteen hundred delinquent accounts, expected net recovery climbs over thirty-three percent versus static bucket rules, with every metric above the fold."),
+    (18.2, 29.8, "Desk One serves Retail and Consumer portfolios. Statutory hard stops execute before scoring: NCA section 86 debt review, section 126B prescription, and CFDC legal representative blocks."),
+    (30.2, 41.6, "Every Predictive, Progressive, or Preview dialer attempt passes a Pre-Dial Statutory Scrub, while Pre-90-Day Anti-Roll Tracing enriches low-contactability accounts before default roll."),
+    (42.2, 52.8, "Desk Two separates commercial Trade Credit buyers from consumer noise, pairing a human-led Underwriting SOP with automatic escalation above five hundred thousand rand."),
+    (53.2, 62.5, "Pre-claim mitigation tracks letter-of-demand cadences alongside an Import and Export FX Claims Recon calculator covering currency rates, freight, customs duties, and insured cover."),
+    (62.9, 71.6, "Salvages route automatically to the Attorney or B-BBEE External DCA Liaison Desk, updating reserves and firing signed credit limit reinstatement webhooks."),
+    (72.2, 81.8, "Next, the G.E.A.R. Executable Governance Command Centre unifies seventeen live regulatory and assurance frameworks on a single cryptographic dashboard."),
+    (82.2, 91.8, "All seven ISO management standards — 42001, 27001, 27701, 9001, 31000, 22301, and 37301 — run live with one-click offline continuity drills."),
+    (92.2, 100.0, "The SOX 302, 404, and 802 workbench enforces Segregation of Duties, before-and-after rand diffs, and sealed accounting period locks."),
+    (100.3, 105.7, "Track POPIA section 71 overrides, toggle the AI Kill Switch, and export one-click dossiers."),
+    (106.2, 115.8, "Daily, weekly, and monthly targets combine occupancy and promise-to-pay attainment with compliance-gated commission accelerators that block payout on breaches."),
+    (116.2, 124.6, "The Senior Agent Coaching Hub pairs quality scores with SHA-256-sealed daily accuracy sign-offs across both operating desks."),
+    (125.2, 139.5, "The Universal 8-Connector Hub preserves verified SAP FI-CA and FSCM adapters plus six enterprise integrations with live dry-runs, alongside the embeddable SAP Fiori and CRM plugin sidebar."),
+    (140.2, 149.4, "Every decision seals into a verified SHA-256 chain with seven-year external Merkle anchor receipts. CollectIQ: sovereign, lawful, explainable, and audited."),
+]
+
+# Capture timeline: (start_s, end_s, filename_or_tuple, zoom_from, zoom_to, pan_y_from, pan_y_to, badge_text)
+CAPTURE_CLIPS = [
+    (0.0, 10.5, "01_overview.png", 1.00, 1.035, 0.35, 0.48, "SOVEREIGN OFFLINE-FIRST · 4-COLUMN 3D KPIs"),
+    (10.5, 18.0, "02_overview_bars.png", 1.01, 1.045, 0.45, 0.55, "AI NEXT BEST ACTION VS. BUCKET RULES"),
+    (18.0, 25.0, "03_compliance.png", 1.00, 1.035, 0.42, 0.50, "DESK 1 · NCA s86 / s126B HARD STOPS"),
+    (25.0, 30.2, "03b_guardrails.png", 1.00, 1.03, 0.48, 0.54, "CFDC LEGAL REP & CONDUCT GUARDRAILS"),
+    (30.2, 36.5, "04_dialer_antiroll.png", 1.00, 1.035, 0.42, 0.50, "PRE-DIAL STATUTORY SCRUB & PACING"),
+    (36.5, 42.0, "04b_antiroll_tbl.png", 1.01, 1.04, 0.45, 0.55, "PRE-90-DAY ANTI-ROLL TRACING (60–89 DPD)"),
+    (42.0, 49.0, "05_tc_uw.png", 1.00, 1.035, 0.38, 0.50, "DESK 2 · UNDERWRITING SOP & R500k+ ESCALATION"),
+    (49.0, 53.2, "05b_tc_uw_sop.png", 1.00, 1.035, 0.45, 0.55, "6-POINT HUMAN SOP & MAKER-CHECKER"),
+    (53.2, 62.9, "06_tc_mit_fx.png", 1.00, 1.035, 0.46, 0.56, "IMPORT / EXPORT FX CLAIMS RECON"),
+    (62.9, 72.0, "07_tc_liaison.png", 1.00, 1.035, 0.44, 0.54, "ATTORNEY VS. B-BBEE DCA LIAISON & WEBHOOKS"),
+    (72.0, 77.5, "08_gov_crosswalk.png", 1.00, 1.03, 0.36, 0.46, "G.E.A.R. COMMAND · 100% MATURITY · KILL SWITCH"),
+    (77.5, 82.2, "08b_gov_frameworks.png", 1.00, 1.04, 0.42, 0.56, "17-FRAMEWORK LIVE CROSSWALK"),
+    (82.2, 92.2, "09_gov_iso.png", 1.00, 1.035, 0.42, 0.54, "7-STANDARD ISO IMS · ISO 22301 OFFLINE DRILL"),
+    (92.2, 100.3, "10_gov_sox.png", 1.00, 1.035, 0.42, 0.54, "SOX 302 / 404 / 802 · SoD & SEALED PERIODS"),
+    (100.3, 106.0, "11_gov_ai.png", 1.00, 1.035, 0.44, 0.56, "POPIA s71 OVERRIDES · FAIRNESS · 1-CLICK DOSSIER"),
+    (106.0, 116.2, "12_retail_targets.png", 1.00, 1.035, 0.42, 0.52, "TARGETS · COMPLIANCE-GATED COMMISSION · COACHING"),
+    (116.2, 125.0, "13_tc_targets.png", 1.00, 1.035, 0.42, 0.52, "TRADE CREDIT TARGETS & DAILY SIGN-OFF"),
+    (125.0, 132.5, "14_connectors_hub.png", 1.00, 1.035, 0.42, 0.54, "UNIVERSAL 8-CONNECTOR ENTERPRISE HUB"),
+    (132.5, 140.0, ("15_connectors_dryrun.png", "16_plugin_sidebar.png"), 1.00, 1.02, 0.50, 0.50, "LIVE SAP FI-CA DRY-RUN & /PLUGIN FIORI SIDEBAR"),
+    (140.0, 150.0, "17_audit_verified.png", 1.00, 1.03, 0.36, 0.44, "SHA-256 HASH CHAIN & EXTERNAL MERKLE ANCHOR"),
+]
+
+# Legacy-compatible shots list for standalone 2D/Blender path
+SHOTS = [
+    (0, "wide", None),
+    (18, "wide", None),
+    (42, "wide", None),
+    (72, "wide", None),
+    (106, "wide", None),
+    (125, "wide", None),
+    (140, "wide", None),
 ]
 
 # ------------------------------------------------------------------ fonts
@@ -103,7 +170,7 @@ def ease(x):
 
 
 def prog(t, start, dur):
-    return ease((t - start) / dur)
+    return ease((t - start) / max(dur, 1e-4))
 
 
 def mix(c1, c2, a):
@@ -111,18 +178,10 @@ def mix(c1, c2, a):
     return tuple(int(c1[i] + (c2[i] - c1[i]) * a) for i in range(3))
 
 
-def fade(col, a, bg=WHITE):
-    return mix(bg, col, a)
-
-
 def rmoney(v):
     if abs(v) >= 1e6:
-        return f"R{v / 1e6:,.2f}m"
-    return f"R{v:,.0f}".replace(",", " ")
-
-
-def text(d, xy, s, size=32, weight="regular", fill=INK, anchor="la"):
-    d.text(xy, s, font=font(size, weight), fill=fill, anchor=anchor)
+        return f"R {v / 1e6:,.2f}m"
+    return f"R {v:,.0f}".replace(",", " ")
 
 
 def wrap(s, size, weight, width):
@@ -133,496 +192,415 @@ def wrap(s, size, weight, width):
         if f.getlength(trial) <= width:
             cur = trial
         else:
-            lines.append(cur)
+            if cur:
+                lines.append(cur)
             cur = w_
     if cur:
         lines.append(cur)
     return lines
 
 
-def para(d, xy, s, size, weight="regular", fill=INK, width=800, leading=1.35):
-    x, y = xy
-    for line in wrap(s, size, weight, width):
-        d.text((x, y), line, font=font(size, weight), fill=fill)
-        y += int(size * leading)
-    return y
-
-
-def card(d, box, fill=WHITE, outline=LINE, radius=18, width=2):
-    d.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
-
-
-def pill(d, xy, label, fg, bg, size=24, weight="semibold", pad=14, anchor_right=False):
+def pill(d, xy, label, fg, bg, size=20, weight="bold", pad_x=14, pad_y=6, outline=None, anchor_right=False):
     f = font(size, weight)
-    w_ = f.getlength(label) + pad * 2
-    h_ = size + 14
+    w_ = f.getlength(label) + pad_x * 2
+    h_ = size + pad_y * 2
     x, y = xy
     if anchor_right:
         x -= w_
-    d.rounded_rectangle((x, y, x + w_, y + h_), radius=h_ // 2, fill=bg)
-    d.text((x + pad, y + h_ / 2), label, font=f, fill=fg, anchor="lm")
+    d.rounded_rectangle((x, y, x + w_, y + h_), radius=h_ // 2, fill=bg, outline=outline, width=2 if outline else 0)
+    d.text((x + pad_x, y + h_ / 2), label, font=f, fill=fg, anchor="lm")
     return x + w_
 
 
-def bar(d, box, frac, color, track=(237, 240, 238), radius=8):
+def card3d(d, box, accent=EMERALD, fill=PANEL, radius=18):
     x0, y0, x1, y1 = box
-    d.rounded_rectangle(box, radius=radius, fill=track)
-    if frac > 0.002:
+    d.rounded_rectangle((x0, y0 + 6, x1, y1 + 8), radius=radius, fill=(2, 5, 12))
+    d.rounded_rectangle(box, radius=radius, fill=fill, outline=LINE, width=2)
+    d.rounded_rectangle((x0 + 2, y0 + 2, x1 - 2, y0 + 8), radius=4, fill=accent)
+
+
+def bar3d(d, box, frac, color, track=TRACK, radius=7):
+    x0, y0, x1, y1 = box
+    d.rounded_rectangle(box, radius=radius, fill=track, outline=(30, 44, 70), width=1)
+    if frac > 0.005:
         d.rounded_rectangle((x0, y0, x0 + max(2 * radius, (x1 - x0) * clamp(frac)), y1), radius=radius, fill=color)
 
 
-def counter(v, p):
-    return v * p
+def chapter_idx(t):
+    return max(i for i, (s, _) in enumerate(CHAPTERS) if t >= s)
 
 
 # ------------------------------------------------------------------ data
-def gather():
+def gather(captures_dir: Path | None = None):
+    if captures_dir:
+        meta_p = captures_dir / "live_meta.json"
+        if meta_p.is_file():
+            m = json.loads(meta_p.read_text(encoding="utf-8"))
+            return {"meta": m, "s": None}
+
     import server
-    from collectiq import arrangements, handovers, training
+    from collectiq.connectors import hub as connector_hub
 
-    print("Building the platform (model training, scoring, strategy)...")
-    pf = server.Platform()
+    print("Building the platform (model training, scoring, strategy)...", flush=True)
+    pf = server.Platform(n_history=1200, n_portfolio=300)
     summ = server.summary(pf)
-    # a real escalation: arrangement -> two missed instalments -> AOD -> supervisor approval
-    acc = next(d for d in sorted(pf.decisions.values(), key=lambda d: -d["priority"])
-               if not d["hard_stop"] and d["treatment"] in ("call", "arrangement"))
-    a = pf.by_id[acc["account_id"]]
-    arr = arrangements.create(a, acc, round(a["arrears"] / 3, 2), 3, "monthly", True, None, True, date.today())
-    pf.arrangements[a["account_id"]] = arr
-    pf.audit.append("PTP_CREATED", "agent.demo", {"amount": arr["amount"]}, account_id=a["account_id"])
-    steps = []
-    for _ in range(8):
-        m = arrangements.next_milestone(arr)
-        if not m or arr["state"] == "ESCALATE_REVIEW":
-            break
-        res = arrangements.run_next(arr, a, pf.scores[a["account_id"]], pf.model.predict,
-                                    "missed" if m["type"] == "DUE_CHECK" else None)
-        pf.audit.append("FOLLOWUP_EXECUTED", "followup-engine", {"milestone": m["type"], "state": res["state"]},
-                        account_id=a["account_id"])
-        steps.append((m["type"], m["due_at"], res["state"]))
-    aod = handovers.draft_aod(a, arr, date.today())
-    pf.audit.append("AOD_DRAFTED", "agent.demo", {"reference": aod["reference"]}, account_id=a["account_id"])
-    handovers.decide(aod, a, "T. Mokoena (Credit Manager)", "APPROVE", "Affordability confirmed", date.today())
-    receipt = pf.audit.append("AOD_HITL_DECISION", "T. Mokoena (Credit Manager)",
-                              {"reference": aod["reference"], "decision": "APPROVE"}, account_id=a["account_id"])
-    try:
-        handovers.draft_handover(a, "PANEL_ATTORNEY", arr, date.today())
-        attorney = "Released"
-    except handovers.GateBlocked as e:
-        attorney = next(c["detail"] for c in e.checks if c["status"] == "fail")
-    train = []
-    for sc in training.SCENARIOS:
-        best = next(o for o in sc["options"] if training.score(sc["id"], o["action"], o["script"])["verdict"] == "best")
-        bad = next(o for o in sc["options"] if training.score(sc["id"], o["action"], o["script"])["verdict"] == "blocked")
-        bad_r = training.score(sc["id"], bad["action"], bad["script"])
-        train.append({"title": sc["title"], "best": training.ACTIONS[best["action"]],
-                      "blocked": training.ACTIONS[bad["action"]],
-                      "rule": next(c["rule"] for c in bad_r["checks"] if c["status"] == "fail")})
-    chain = pf.audit.latest(4)
-    verify = pf.audit.verify()
-    return {"s": summ, "acc": a, "arr": arr, "steps": steps, "aod": aod, "receipt": receipt, "attorney": attorney,
-            "train": train, "chain": list(reversed(chain)), "verify": verify}
+    ctx = pf.governance_runtime_ctx()
+    dossier = pf.governance.build_dossier_data(pf.iso, pf.sox, ctx, connector_count=len(connector_hub.ADAPTER_ORDER))
+    ver = pf.audit.verify()
+    k = summ["kpis"]
+    meta = {
+        "accounts": k["accounts"],
+        "arrears": k["arrears"],
+        "expected_net": k["expected_net"],
+        "uplift_net": k["uplift_net"],
+        "uplift_pct": k["uplift_pct"],
+        "specialist": k["specialist"],
+        "maturity_pct": dossier["gear_maturity_score_pct"],
+        "iso_pct": dossier["iso_ims_summary"]["consolidated_ims_readiness_pct"],
+        "soa_verified": dossier["iso_ims_summary"]["soa_verified"],
+        "soa_total": dossier["iso_ims_summary"]["soa_total"],
+        "sox_passed": dossier["sox_summary"]["controls_passed"],
+        "sox_total": dossier["sox_summary"]["controls_total"],
+        "frameworks_count": dossier["frameworks_count"],
+        "head_hash": ver["head_hash"],
+        "checked_records": ver["checked_records"],
+        "merkle_root": dossier["anchor_receipt"]["merkle_root"],
+    }
+    return {"meta": meta, "s": summ}
 
 
-# ------------------------------------------------------------------ chrome
-def chrome(d, t):
-    ci = max(i for i, (s, _) in enumerate(CHAPTERS) if t >= s)
-    d.rectangle((0, 0, W, 96), fill=DARK)
-    text(d, (64, 48), "CollectIQ", 40, "bold", WHITE, "lm")
-    text(d, (290, 50), "Collections & Recoveries Intelligence", 24, "regular", (143, 176, 164), "lm")
-    text(d, (W - 64, 48), f"{ci + 1}/{len(CHAPTERS)}  ·  {CHAPTERS[ci][1]}", 26, "semibold", (207, 224, 217), "rm")
-    # progress with chapter segments
-    y = H - 34
-    d.rectangle((0, H - 60, W, H), fill=DARK)
+# ------------------------------------------------------------------ studio backdrop & chrome
+_CACHE: dict = {}
+
+
+def studio_backdrop():
+    if "backdrop" not in _CACHE:
+        # Fast vertical gradient obsidian backdrop with subtle corner radial glows
+        small = Image.new("RGB", (160, 90), BG)
+        px = small.load()
+        for y in range(90):
+            fy = y / 89.0
+            for x in range(160):
+                fx = x / 159.0
+                r = 7 + 4 * fy
+                g = 12 + 5 * fy
+                b = 24 + 10 * fy
+                # top-left cobalt glow
+                d1 = ((fx - 0.14) ** 2 + (fy + 0.05) ** 2)
+                g1 = math.exp(-d1 * 7.5)
+                r += 24 * g1; g += 70 * g1; b += 170 * g1
+                # top-right violet glow
+                d2 = ((fx - 0.88) ** 2 + (fy - 0.02) ** 2)
+                g2 = math.exp(-d2 * 8.0)
+                r += 95 * g2; g += 40 * g2; b += 170 * g2
+                # bottom-center cyan glow
+                d3 = ((fx - 0.50) ** 2 + (fy - 1.05) ** 2)
+                g3 = math.exp(-d3 * 7.0)
+                r += 8 * g3; g += 90 * g3; b += 120 * g3
+                px[x, y] = (int(min(255, r)), int(min(255, g)), int(min(255, b)))
+        _CACHE["backdrop"] = small.resize((W, H), Image.BICUBIC)
+    return _CACHE["backdrop"].copy()
+
+
+def _caption_card(seg_idx, txt):
+    key = ("cap", seg_idx)
+    if key not in _CACHE:
+        f = font(28, "semibold")
+        lines = wrap(txt, 28, "semibold", 1560)
+        cw = int(max(f.getlength(ln) for ln in lines) + 72)
+        ch = 24 + 38 * len(lines)
+        over = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        d = ImageDraw.Draw(over)
+        d.rounded_rectangle((0, 0, cw - 1, ch - 1), radius=16, fill=(7, 12, 24, 232), outline=(56, 189, 248, 165), width=2)
+        for i, ln in enumerate(lines):
+            d.text((cw / 2, 12 + 19 + i * 38), ln, font=f, fill=(248, 250, 252, 255), anchor="mm")
+        _CACHE[key] = over
+    return _CACHE[key]
+
+
+def overlay_chrome(img, t, badge_text=None):
+    d = ImageDraw.Draw(img)
+    ci = chapter_idx(t)
+    acc1, acc2 = CHAPTER_ACCENTS[ci]
+
+    # Top bar (56 px)
+    d.rectangle((0, 0, W, 56), fill=DARK)
+    d.line((0, 56, W, 56), fill=acc1, width=2)
+    d.text((34, 28), "CollectIQ", font=font(28, "bold"), fill=WHITE, anchor="lm")
+    pill(d, (176, 14), "v1.4.2", (110, 231, 183), (12, 62, 52), size=14, pad_x=10, pad_y=4, outline=(52, 211, 153))
+    d.text((266, 29), "Sovereign Collections, Trade Credit & G.E.A.R. Governance", font=font(17, "regular"), fill=DIM, anchor="lm")
+    if badge_text:
+        pill(d, (W - 34, 13), badge_text, WHITE, mix(DARK, acc1, 0.55), size=14, pad_x=14, pad_y=5, outline=acc2, anchor_right=True)
+    else:
+        d.text((W - 34, 28), f"{ci + 1}/{len(CHAPTERS)}  ·  {CHAPTERS[ci][1]}", font=font(19, "semibold"), fill=MUTED, anchor="rm")
+
+    # Bottom chapter timeline (42 px)
+    y_top = H - 42
+    d.rectangle((0, y_top, W, H), fill=DARK)
+    d.line((0, y_top, W, y_top), fill=LINE, width=1)
+    cy = y_top + 21
+    bar_x0, bar_w = 34, W - 210
     for i, (s, _) in enumerate(CHAPTERS):
         e = CHAPTERS[i + 1][0] if i + 1 < len(CHAPTERS) else SECONDS
-        x0 = 64 + (W - 300) * s / SECONDS + 3
-        x1 = 64 + (W - 300) * e / SECONDS - 3
-        d.rounded_rectangle((x0, y - 5, x1, y + 5), radius=5, fill=(40, 66, 57))
-        fill_to = x0 + (x1 - x0) * clamp((t - s) / (e - s))
-        if fill_to > x0 + 1:
-            d.rounded_rectangle((x0, y - 5, fill_to, y + 5), radius=5, fill=BRAND2 if t < e else (79, 160, 132))
-    text(d, (W - 64, y), f"{int(t // 60)}:{int(t % 60):02d} / 2:30", 24, "semibold", (207, 224, 217), "rm")
-    return ci
+        x0 = bar_x0 + bar_w * s / SECONDS + 3
+        x1 = bar_x0 + bar_w * e / SECONDS - 3
+        d.rounded_rectangle((x0, cy - 5, x1, cy + 5), radius=5, fill=(24, 34, 58))
+        c1, c2 = CHAPTER_ACCENTS[i]
+        fill_to = x0 + (x1 - x0) * clamp((t - s) / max(e - s, 1e-4))
+        if fill_to > x0 + 2:
+            d.rounded_rectangle((x0, cy - 5, fill_to, cy + 5), radius=5, fill=c2 if t >= e else c1)
+    d.text((W - 34, cy), f"{int(t // 60)}:{int(t % 60):02d} / 2:30", font=font(18, "semibold"), fill=MUTED, anchor="rm")
+
+    # Lower-third narration caption
+    for idx, (s, e, txt) in enumerate(NARRATION):
+        if s <= t < e:
+            a = clamp((t - s) / 0.30) * clamp((e - t) / 0.30)
+            if a > 0.02:
+                card_rgba = _caption_card(idx, txt)
+                if a < 0.99:
+                    alpha = card_rgba.getchannel("A").point(lambda v: int(v * a))
+                    card_rgba = card_rgba.copy()
+                    card_rgba.putalpha(alpha)
+                cx = (W - card_rgba.width) // 2
+                py = y_top - card_rgba.height - 16
+                img.paste(card_rgba, (cx, py), card_rgba)
+            break
+    return img
 
 
-def caption(d, t, lines):
-    """lines: list of (start, text)."""
-    cur = None
-    for s, txt in lines:
-        if t >= s:
-            cur = (s, txt)
-    if not cur:
-        return
-    a = prog(t, cur[0], 0.5)
-    f = font(30, "regular")
-    width = min(1500, f.getlength(cur[1]) + 80)
-    x0 = (W - width) / 2
-    y0 = H - 150
-    d.rounded_rectangle((x0, y0, x0 + width, y0 + 64), radius=16, fill=mix(BG, DARK, a))
-    d.text((W / 2, y0 + 32), cur[1], font=f, fill=mix(DARK, WHITE, a), anchor="mm")
+# ------------------------------------------------------------------ capture compositor
+FRAME_BOX = (72, 68, W - 72, H - 54)  # 1776 x 958 (~16:8.6) crisp full-screen stage
 
 
-def heading(d, t, start, title, sub=None):
-    a = prog(t, start, 0.7)
-    dy = int((1 - a) * 30)
-    size = 58
-    while size > 36 and font(size, "bold").getlength(title) > W - 240:
-        size -= 2
-    text(d, (120, 150 + dy + (58 - size) // 2), title, size, "bold", mix(BG, INK, a))
-    if sub:
-        text(d, (122, 228 + dy), sub, 30, "regular", mix(BG, MUTED, a))
+def _load_capture(captures_dir: Path, name: str):
+    key = ("img", str(captures_dir), name)
+    if key not in _CACHE:
+        # Keep only the most recent 4 captures in RAM to stay lightweight
+        img_keys = [k for k in _CACHE if isinstance(k, tuple) and k[0] == "img"]
+        while len(img_keys) >= 4:
+            old = img_keys.pop(0)
+            _CACHE.pop(old, None)
+        p = captures_dir / name
+        with Image.open(p) as raw:
+            _CACHE[key] = raw.convert("RGB")
+    return _CACHE[key]
 
 
-# ------------------------------------------------------------------ scenes
-def scene_problem(d, t, D):
-    s = D["s"]["kpis"]
-    heading(d, t, 0.2, "Bucket rules leave money and goodwill on the table",
-            "Everyone 1–30 days gets an SMS; 31–60 a call; 90+ goes to legal.")
-    items = [("Accounts in arrears", f"{int(counter(s['accounts'], prog(t, 1.5, 2.5))):,}".replace(",", " ")),
-             ("Arrears outstanding", rmoney(counter(s["arrears"], prog(t, 1.8, 2.5)))),
-             ("Expected net collections", rmoney(counter(s["expected_net"], prog(t, 2.1, 2.5)))),
-             ("Uplift vs bucket rules", "+" + rmoney(counter(s["uplift_net"], prog(t, 2.4, 2.5))))]
-    for i, (label, val) in enumerate(items):
-        a = prog(t, 1.2 + i * 0.3, 0.8)
-        x = 120 + i * 430
-        y = 330 + int((1 - a) * 40)
-        card(d, (x, y, x + 400, y + 190), fill=fade(WHITE, a, BG), outline=fade(LINE, a, BG))
-        text(d, (x + 30, y + 34), label, 26, "regular", fade(MUTED, a, BG))
-        text(d, (x + 30, y + 84), val, 56, "bold", fade(BRAND if i == 3 else INK, a, BG))
-    pains = ["Agent time spent on customers who would have paid anyway",
-             "Customers who could be helped sent straight to litigation",
-             "Conduct rules (NCA, POPIA) live in manuals, not in the system",
-             "No audit evidence a regulator can trust"]
-    for i, p in enumerate(pains):
-        a = prog(t, 6 + i * 1.2, 0.8)
-        y = 590 + i * 70
-        d.ellipse((128, y + 12, 148, y + 32), fill=fade(RED, a, BG))
-        text(d, (170, y + 22), p, 34, "regular", fade(INK, a, BG), "lm")
-    a = prog(t, 12, 1)
-    card(d, (1180, 590, 1800, 880), fill=fade(SOFT, a, BG), outline=fade(BRAND2, a, BG), width=3)
-    para(d, (1220, 625), "CollectIQ asks a different question:", 30, "semibold", fade(BRAND, a, BG), 540)
-    para(d, (1220, 680), "Which lawful action adds the most expected value for this customer today, within our capacity?",
-         34, "bold", fade(INK, a, BG), 540)
+def _render_clip(captures_dir: Path, clip, t):
+    s0, s1, spec, z0, z1, py0, py1, _ = clip
+    u = clamp((t - s0) / max(s1 - s0, 1e-4))
+    # Smooth ease in-out for Ken Burns
+    ue = u * u * (3 - 2 * u)
+    fx0, fy0, fx1, fy1 = FRAME_BOX
+    fw, fh = fx1 - fx0, fy1 - fy0
+
+    if isinstance(spec, tuple):
+        # Side-by-side: live dry-run on left + /plugin Fiori sidebar on right
+        left = _load_capture(captures_dir, spec[0])
+        right = _load_capture(captures_dir, spec[1])
+        stage = studio_backdrop().crop(FRAME_BOX)
+        gap = 22
+        rw = int(fh * right.width / right.height)
+        lw = fw - rw - gap
+        # Aspect-preserving crop of left capture (focusing right of sidebar so JSON output stays un-squashed)
+        l_target_ch = left.height
+        l_target_cw = min(left.width, int(l_target_ch * lw / fh))
+        l_x0 = min(int(268 * left.width / 1280), max(0, left.width - l_target_cw))
+        l_res = left.resize((lw, fh), Image.BILINEAR, box=(l_x0, 0, l_x0 + l_target_cw, l_target_ch))
+        r_res = right.resize((rw, fh), Image.BILINEAR)
+        stage.paste(l_res, (0, 0))
+        stage.paste(r_res, (lw + gap, 0))
+        sd = ImageDraw.Draw(stage)
+        sd.rectangle((0, 0, lw - 1, fh - 1), outline=SKY, width=3)
+        sd.rectangle((lw + gap, 0, fw - 1, fh - 1), outline=EMERALD, width=3)
+        return stage
+
+    src = _load_capture(captures_dir, spec)
+    sw, sh = src.size
+    z = z0 + (z1 - z0) * ue
+    cw = sw / z
+    ch = cw * fh / fw
+    if ch > sh:
+        ch = sh / z
+        cw = ch * fw / fh
+    cx = sw * 0.5
+    cy = sh * (py0 + (py1 - py0) * ue)
+    bx0 = clamp(cx - cw / 2, 0, sw - cw)
+    by0 = clamp(cy - ch / 2, 0, sh - ch)
+    return src.resize((fw, fh), Image.BILINEAR, box=(bx0, by0, bx0 + cw, by0 + ch))
 
 
-def scene_regulation(d, t, D):
-    lt = t
-    heading(d, lt, 0.1, "Compliance runs before the model, and can't be overridden",
-            "Deterministic rules, owned by Compliance as configuration")
-    rules = [("NCA s86", "Debt review", "No collection; route to Debt Review Desk", "BLOCK"),
-             ("NCA s126B", "Prescribed debt", "3 years (30 for bonds): stop, never revive", "BLOCK"),
-             ("NCA s129", "Notice sequencing", "Legal only after notice + 10 business days", "GATE"),
-             ("Conduct", "Contact hours & caps", "Mon–Sat 08–20, no Sundays/holidays, weekly cap", "GATE"),
-             ("POPIA", "Channel consent", "Consent per channel; every message opt-out", "GATE"),
-             ("TCF", "Vulnerable customers", "Hardship blocks enforcement; Customer Assist", "ROUTE")]
-    for i, (tag, title, desc, kind) in enumerate(rules):
-        a = prog(lt, 1 + i * 0.9, 0.8)
-        col, row = i % 3, i // 3
-        x = 120 + col * 570
-        y = 320 + row * 270 + int((1 - a) * 30)
-        card(d, (x, y, x + 540, y + 240), fill=fade(WHITE, a, BG), outline=fade(LINE, a, BG))
-        pill(d, (x + 28, y + 26), tag, fade(BRAND, a, BG), fade(SOFT, a, BG), 24)
-        colr, softr = {"BLOCK": (RED, RED_SOFT), "GATE": (AMBER, AMBER_SOFT), "ROUTE": (BRAND, SOFT)}[kind]
-        b = prog(lt, 2.5 + i * 0.9, 0.5)
-        if b > 0:
-            pill(d, (x + 512, y + 26), kind, fade(colr, b, WHITE), fade(softr, b, WHITE), 22, anchor_right=True)
-        text(d, (x + 28, y + 100), title, 38, "bold", fade(INK, a, BG))
-        para(d, (x + 28, y + 160), desc, 26, "regular", fade(MUTED, a, BG), 480)
-    n = D["s"]["kpis"]["specialist"]
-    a = prog(lt, 9, 1)
-    text(d, (120, 855), f"{int(counter(n, prog(lt, 9, 3)))} accounts routed to specialist teams before any action is scheduled",
-         34, "semibold", fade(BRAND, a, BG))
+def _make_intro_card(meta):
+    key = "intro_card"
+    if key not in _CACHE:
+        base = studio_backdrop()
+        d = ImageDraw.Draw(base)
+        lbl = "COLLECTIQ v1.4.2  ·  EXECUTIVE DEMO"
+        pw = int(font(18, "bold").getlength(lbl)) + 44
+        pill(d, (W // 2 - pw // 2, 290), lbl, (110, 231, 183),
+             (10, 56, 48), size=18, pad_x=22, pad_y=8, outline=EMERALD)
+        d.text((W // 2, 415), "CollectIQ", font=font(118, "bold"), fill=INK, anchor="mm")
+        d.text((W // 2, 515), "Sovereign Collections, Trade Credit & G.E.A.R. Governance",
+               font=font(38, "semibold"), fill=(125, 211, 252), anchor="mm")
+        sub = f"100% Offline-First  ·  {meta['frameworks_count']} Frameworks  ·  7-ISO IMS {meta['iso_pct']:.0f}%  ·  SOX 404 {meta['sox_passed']}/{meta['sox_total']}  ·  8 Connectors"
+        d.text((W // 2, 590), sub, font=font(24, "regular"), fill=MUTED, anchor="mm")
+        # 4 pill highlights
+        pills = [("SHA-256 Verified", EMERALD), ("Offline Rules First", CYAN), ("Dual-Desk: NCA + B2B", FUCHSIA), ("SAP FI-CA / FSCM Ready", GOLD)]
+        total_pw = sum(int(font(17, "bold").getlength(p)) + 36 for p, _ in pills) + 18 * 3
+        px = (W - total_pw) // 2
+        for ptxt, pcol in pills:
+            px = int(pill(d, (px, 650), ptxt, WHITE, mix(DARK, pcol, 0.42), size=17, pad_x=18, pad_y=7, outline=pcol)) + 18
+        _CACHE[key] = base
+    return _CACHE[key]
 
 
-def scene_model(d, t, D):
-    lt = t
-    m = D["s"]["model"]
-    heading(d, lt, 0.1, "Propensity to pay, then the best lawful action",
-            "Logistic model with reason codes · expected value per treatment · capacity optimiser")
-    card(d, (120, 320, 900, 900))
-    text(d, (160, 360), "Average P(pay in 30 days) by bucket", 30, "semibold")
-    buckets = D["s"]["buckets"]
-    for i, (b, v) in enumerate(buckets.items()):
-        y = 430 + i * 72
-        text(d, (160, y + 18), b, 26, "regular", MUTED, "lm")
-        bar(d, (360, y, 820, y + 36), v["avg_p"] * prog(lt, 1 + i * 0.25, 1.2), BRAND2)
-        text(d, (860, y + 18), f"{v['avg_p'] * prog(lt, 1 + i * 0.25, 1.2):.0%}", 26, "semibold", INK, "rm")
-    text(d, (160, 870), f"Hold-out AUC {m['auc']}  ·  Gini {m['gini']}", 28, "semibold", BRAND, "lm")
-    # payday calendar
-    a = prog(lt, 5, 0.8)
-    card(d, (960, 320, 1800, 620), fill=fade(WHITE, a, BG), outline=fade(LINE, a, BG))
-    text(d, (1000, 360), "Payday-aligned scheduling", 30, "semibold", fade(INK, a, BG))
-    for i in range(14):
-        day = 18 + i
-        x = 1000 + i * 55
-        hot = day == 25
-        p = prog(lt, 6 + i * 0.12, 0.4)
-        fillc = BRAND2 if hot else (237, 240, 238)
-        d.rounded_rectangle((x, 430, x + 46, 500), radius=8, fill=fade(fillc, p * a, WHITE))
-        text(d, (x + 23, 465), str(day if day <= 31 else day - 31), 22, "semibold", fade(WHITE if hot else MUTED, p * a, WHITE), "mm")
-    para(d, (1000, 525), "Nudges land the morning salary arrives, inside permitted contact hours.", 26, "regular",
-         fade(MUTED, a, WHITE), 760)
-    # treatment mix
-    b_ = prog(lt, 9, 0.8)
-    card(d, (960, 650, 1800, 900), fill=fade(WHITE, b_, BG), outline=fade(LINE, b_, BG))
-    text(d, (1000, 690), "Next best action mix (AI strategy)", 30, "semibold", fade(INK, b_, BG))
-    mix_ = sorted(D["s"]["strategy"]["challenger"]["mix"].items(), key=lambda kv: -kv[1])[:5]
-    mx = max(v for _, v in mix_)
-    names = {"whatsapp": "WhatsApp", "sms": "SMS", "monitor": "Monitor (self-cure)", "call": "Agent call",
-             "specialist": "Specialist", "legal": "Legal", "dca": "Agency", "email": "Email", "s129": "s129 notice"}
-    for i, (k, v) in enumerate(mix_):
-        y = 740 + i * 30
-        text(d, (1000, y + 10), names.get(k, k), 20, "regular", fade(MUTED, b_, WHITE), "lm")
-        bar(d, (1230, y + 2, 1700, y + 20), v / mx * prog(lt, 10 + i * 0.2, 1), BRAND2, radius=6)
-        text(d, (1760, y + 10), str(v), 20, "semibold", fade(INK, b_, WHITE), "rm")
+def _make_outro_card(meta):
+    key = "outro_card"
+    if key not in _CACHE:
+        base = studio_backdrop()
+        d = ImageDraw.Draw(base)
+        d.text((W // 2, 245), "CollectIQ", font=font(110, "bold"), fill=INK, anchor="mm")
+        d.text((W // 2, 340), "Sovereign  ·  Lawful  ·  Explainable  ·  Cryptographically Audited",
+               font=font(36, "semibold"), fill=(52, 211, 153), anchor="mm")
+        tiles = [
+            ("G.E.A.R. MATURITY", f"{meta['maturity_pct']:.1f}%", f"{meta['frameworks_count']} frameworks verified", EMERALD),
+            ("7-ISO IMS", f"{meta['iso_pct']:.1f}%", f"{meta['soa_verified']}/{meta['soa_total']} SoA controls", SKY),
+            ("SOX 302/404/802", f"{meta['sox_passed']} / {meta['sox_total']}", "0 open deficiencies", FUCHSIA),
+            ("SHA-256 & MERKLE", f"{meta['checked_records']} recs", "7-year WORM anchor", GOLD),
+        ]
+        tw, th, gap = 360, 158, 28
+        sx = (W - (4 * tw + 3 * gap)) // 2
+        for i, (lbl, val, desc, acc) in enumerate(tiles):
+            x0 = sx + i * (tw + gap)
+            y0 = 420
+            card3d(d, (x0, y0, x0 + tw, y0 + th), accent=acc)
+            d.text((x0 + 24, y0 + 30), lbl, font=font(15, "bold"), fill=DIM)
+            d.text((x0 + 24, y0 + 62), val, font=font(44, "bold"), fill=INK)
+            d.text((x0 + 24, y0 + 120), desc, font=font(17, "regular"), fill=MUTED)
+        hh = (meta.get("head_hash") or "")[:32]
+        mr = (meta.get("merkle_root") or "")[:32]
+        d.text((W // 2, 640), f"Head Hash: {hh}…    |    Merkle Root: {mr}…",
+               font=font(21, "mono"), fill=(125, 211, 252), anchor="mm")
+        d.text((W // 2, 702), "Strictly white-label · Synthetic prototype data · Ready for clean-core SAP & air-gapped deployment",
+               font=font(20, "regular"), fill=DIM, anchor="mm")
+        _CACHE[key] = base
+    return _CACHE[key]
 
 
-def chat_bubble(d, x, y, w, s, who, a, colr):
-    lines = wrap(s, 28, "regular", w - 50)
-    h = 40 + len(lines) * 38
-    d.rounded_rectangle((x, y, x + w, y + h), radius=18, fill=fade(colr, a, WHITE))
-    text(d, (x + 24, y + 14), who, 20, "semibold", fade(MUTED, a, WHITE))
-    for i, ln in enumerate(lines):
-        text(d, (x + 24, y + 44 + i * 36), ln, 28, "regular", fade(INK, a, WHITE))
-    return y + h + 18
+def _intro_overlay(img, t, meta):
+    """Cached 0.0-3.2s executive title card blending smoothly into live UI."""
+    if t >= 3.2:
+        return img
+    a = 1.0 - clamp((t - 2.3) / 0.9)
+    if a <= 0.01:
+        return img
+    return Image.blend(img, _make_intro_card(meta), a)
 
 
-def scene_copilot(d, t, D):
-    lt = t
-    heading(d, lt, 0.1, "A guarded GenAI copilot for every call",
-            "Rules detect conduct signals; an optional LLM or offline rules suggest; guardrails check everything")
-    card(d, (120, 310, 1060, 930))
-    text(d, (160, 345), "Live call assist", 30, "semibold")
-    y = 400
-    a = prog(lt, 1, 0.6)
-    y = chat_bubble(d, 160, y, 760, "I lost my job last month and I'm struggling.", "CUSTOMER", a, (238, 240, 239))
-    a2 = prog(lt, 2.5, 0.5)
-    if a2 > 0:
-        d.rounded_rectangle((160, y, 1020, y + 60), radius=12, fill=fade(RED_SOFT, a2, WHITE))
-        text(d, (184, y + 30), "HARDSHIP ALERT · check affordability, offer an arrangement", 24, "semibold",
-             fade(RED, a2, WHITE), "lm")
-        y += 78
-    a3 = prog(lt, 4, 0.6)
-    y = chat_bubble(d, 260, y, 760, "I'm sorry to hear that. Let's look at what you can manage and set up an arrangement you can keep.",
-                    "SUGGESTED REPLY · guardrails passed", a3, SOFT)
-    a4 = prog(lt, 8, 0.6)
-    y = chat_bubble(d, 160, y, 760, "This isn't my account. I never opened it.", "CUSTOMER", a4, (238, 240, 239))
-    a5 = prog(lt, 9.5, 0.5)
-    if a5 > 0:
-        d.rounded_rectangle((160, y, 1020, y + 60), radius=12, fill=fade(RED_SOFT, a5, WHITE))
-        text(d, (184, y + 30), "BLOCKED · collection wording on a disputed debt", 24, "semibold", fade(RED, a5, WHITE), "lm")
-    # right column
-    safety = ["PII redacted before any text leaves the bank (POPIA)",
-              "Customer words treated as data, never instructions",
-              "Rules outrank the model on conduct signals",
-              "Output checked: threats, offers, s86, s126B, s129, hours",
-              "Every call written to the SHA-256 audit chain"]
-    for i, s_ in enumerate(safety):
-        a = prog(lt, 3 + i * 1.2, 0.6)
-        yy = 320 + i * 92
-        card(d, (1110, yy, 1800, yy + 76), fill=fade(WHITE, a, BG), outline=fade(LINE, a, BG))
-        d.ellipse((1135, yy + 26, 1159, yy + 50), fill=fade(BRAND2, a, WHITE))
-        text(d, (1180, yy + 38), s_, 25, "regular", fade(INK, a, WHITE), "lm")
-    a = prog(lt, 14, 0.8)
-    card(d, (1110, 800, 1800, 930), fill=fade(SOFT, a, BG), outline=fade(BRAND2, a, BG), width=3)
-    text(d, (1140, 830), "Call wrap-up, one click", 28, "semibold", fade(BRAND, a, SOFT))
-    text(d, (1140, 880), "Outcome · promise · vulnerability · follow-up", 25, "regular", fade(INK, a, SOFT))
+def _outro_overlay(img, t, meta):
+    """Cached 144.8-150.0s cryptographic proof close card."""
+    if t < 144.8:
+        return img
+    a = ease((t - 144.8) / 0.9)
+    return Image.blend(img, _make_outro_card(meta), a)
 
 
-def scene_hitl(d, t, D):
-    lt = t
-    arr, aod, rec = D["arr"], D["aod"], D["receipt"]
-    heading(d, lt, 0.1, "Payday-aligned PTPs, automated follow-ups, human approval gates",
-            f"{arr['instalments']} × {rmoney(arr['amount'])} arrangement · T-2 reminder · T+0 check · T+2 grace · re-score")
-    # timeline
-    card(d, (120, 300, 1800, 560))
-    steps = D["steps"][:6]
-    labels = {"REMINDER": "T-2 reminder", "DUE_CHECK": "T+0 payment check", "GRACE_OUTREACH": "T+2 grace outreach"}
-    xs = [200 + i * 300 for i in range(len(steps))]
-    for i, (typ, due, state) in enumerate(steps):
-        a = prog(lt, 1 + i * 1.1, 0.6)
-        x = xs[i]
-        if i:
-            d.line((xs[i - 1] + 26, 380, x - 26, 380), fill=fade(GREY, a, WHITE), width=4)
-        broken = state in ("BROKEN_PTP", "ESCALATE_REVIEW") and typ == "DUE_CHECK"
-        colr = RED if broken else (AMBER if state == "ESCALATE_REVIEW" else BRAND2)
-        d.ellipse((x - 24, 356, x + 24, 404), fill=fade(colr, a, WHITE))
-        text(d, (x, 440), labels.get(typ, typ), 22, "semibold", fade(INK, a, WHITE), "mm")
-        text(d, (x, 474), due.replace("T", " ")[:16], 20, "regular", fade(MUTED, a, WHITE), "mm")
-        st = "MISSED" if broken else ("ESCALATE" if state == "ESCALATE_REVIEW" else "SENT")
-        f = font(20, "semibold")
-        wpx = f.getlength(st) + 24
-        d.rounded_rectangle((x - wpx / 2, 500, x + wpx / 2, 532), radius=16,
-                            fill=fade(RED_SOFT if st != "SENT" else SOFT, a, WHITE))
-        text(d, (x, 516), st, 20, "semibold", fade(RED if st != "SENT" else BRAND, a, WHITE), "mm")
-    # AOD HITL card
-    a = prog(lt, 8, 0.8)
-    card(d, (120, 590, 1080, 930), fill=fade(WHITE, a, BG), outline=fade(LINE, a, BG))
-    text(d, (160, 625), "Acknowledgment of Debt", 32, "bold", fade(INK, a, WHITE))
-    approved = lt > 14.5
-    pill(d, (1050, 618), "APPROVED · ISSUED" if approved else "PENDING_HITL_AOD_APPROVAL",
-         fade(BRAND if approved else AMBER, a, WHITE), fade(SOFT if approved else AMBER_SOFT, a, WHITE), 20, anchor_right=True)
-    tm = aod["terms"]
-    for i, (k, v) in enumerate([("Principal", rmoney(tm["principal_debt"])), ("Instalment", rmoney(tm["monthly_instalment"]) + "/m"),
-                                ("Term", f"{tm['term_months']} months")]):
-        text(d, (160 + i * 300, 690), k, 22, "regular", fade(MUTED, a, WHITE))
-        text(d, (160 + i * 300, 722), v, 34, "bold", fade(INK, a, WHITE))
-    for i, c in enumerate([c for c in aod["checks"] if c["rule"] in ("NCA s126B prescription", "NCA s86 debt review", "Affordability")]):
-        b = prog(lt, 9.5 + i * 0.6, 0.4)
-        y = 790 + i * 40
-        colr = BRAND2 if c["status"] == "pass" else AMBER
-        d.ellipse((160, y + 6, 180, y + 26), fill=fade(colr, b, WHITE))
-        text(d, (196, y + 16), f"{c['rule']}: {c['status'].upper()}", 24, "regular", fade(INK, b, WHITE), "lm")
-    if approved:
-        s_ = prog(lt, 14.5, 0.5)
-        d.rounded_rectangle((640, 790, 1050, 910), radius=14, outline=fade(BRAND, s_, WHITE), width=4)
-        text(d, (845, 825), "SIGNED · T. Mokoena", 26, "bold", fade(BRAND, s_, WHITE), "mm")
-        text(d, (845, 870), f"seq #{rec['seq']} · {rec['record_hash'][:16]}…", 20, "regular", fade(MUTED, s_, WHITE), "mm")
-    # handover gate
-    a = prog(lt, 11, 0.8)
-    card(d, (1120, 590, 1800, 930), fill=fade(WHITE, a, BG), outline=fade(LINE, a, BG))
-    text(d, (1160, 625), "External handover gate", 32, "bold", fade(INK, a, WHITE))
-    rows = [("Credit-insurer panel collector", "HITL release", AMBER, AMBER_SOFT),
-            ("External debt collection agency", "HITL release", AMBER, AMBER_SOFT),
-            ("Panel attorney (litigation)", "BLOCKED: NCA s129" if D["attorney"] != "Released" else "HITL release", RED, RED_SOFT)]
-    for i, (n_, st, c1, c2) in enumerate(rows):
-        b = prog(lt, 12 + i * 0.8, 0.5)
-        y = 700 + i * 70
-        text(d, (1160, y + 18), n_, 25, "regular", fade(INK, b, WHITE), "lm")
-        pill(d, (1770, y), st, fade(c1, b, WHITE), fade(c2, b, WHITE), 20, anchor_right=True)
+def render_capture_frame(t, D, captures_dir: Path):
+    idx = 0
+    for i, c in enumerate(CAPTURE_CLIPS):
+        if t >= c[0]:
+            idx = i
+    clip = CAPTURE_CLIPS[idx]
+    stage = _render_clip(captures_dir, clip, t)
+    # 0.45s crossfade from previous clip
+    if idx > 0 and t - clip[0] < 0.45:
+        prev = CAPTURE_CLIPS[idx - 1]
+        p_stage = _render_clip(captures_dir, prev, prev[1] - 0.01)
+        stage = Image.blend(p_stage, stage, clamp((t - clip[0]) / 0.45))
+
+    img = studio_backdrop()
+    fx0, fy0, fx1, fy1 = FRAME_BOX
+    acc1, acc2 = CHAPTER_ACCENTS[chapter_idx(t)]
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((fx0 - 8, fy0 - 8, fx1 + 8, fy1 + 8), radius=14, fill=(3, 7, 16))
+    img.paste(stage, (fx0, fy0))
+    d.rounded_rectangle((fx0 - 2, fy0 - 2, fx1 + 2, fy1 + 2), radius=8, outline=acc1, width=3)
+
+    img = _intro_overlay(img, t, D["meta"])
+    img = _outro_overlay(img, t, D["meta"])
+    return overlay_chrome(img, t, badge_text=f"{chapter_idx(t) + 1}/{len(CHAPTERS)}  ·  {clip[7]}")
 
 
-def scene_lab(d, t, D):
-    lt = t
-    st = D["s"]["strategy"]
-    heading(d, lt, 0.1, "Champion vs challenger, on the same book and the same rules",
-            "Change capacity, contact caps and legal thresholds; see the impact before you publish")
-    rows = [("Expected collections", st["champion"]["collected"], st["challenger"]["collected"]),
-            ("Cost to collect", st["champion"]["cost"], st["challenger"]["cost"]),
-            ("Net collections", st["champion"]["net"], st["challenger"]["net"])]
-    mx = max(max(r[1], r[2]) for r in rows)
-    card(d, (120, 310, 1280, 930))
-    for i, (label, c, a_) in enumerate(rows):
-        y = 360 + i * 180
-        p = prog(lt, 1 + i * 0.8, 1.6)
-        text(d, (160, y), label, 30, "semibold")
-        bar(d, (160, y + 50, 1000, y + 86), c / mx * p, GREY)
-        bar(d, (160, y + 96, 1000, y + 132), a_ / mx * p, BRAND2)
-        text(d, (1030, y + 68), rmoney(c * p), 26, "regular", MUTED, "lm")
-        text(d, (1030, y + 114), rmoney(a_ * p), 26, "bold", BRAND, "lm")
-    text(d, (160, 900), "■ Current bucket rules    ■ AI next best action", 24, "regular", MUTED, "lm")
-    a = prog(lt, 5, 1)
-    card(d, (1320, 310, 1800, 600), fill=fade(SOFT, a, BG), outline=fade(BRAND2, a, BG), width=3)
-    text(d, (1360, 350), "Net uplift", 30, "semibold", fade(BRAND, a, SOFT))
-    text(d, (1360, 410), "+" + rmoney(counter(st["uplift"]["net"], prog(lt, 5, 2.5))), 66, "bold", fade(BRAND, a, SOFT))
-    text(d, (1360, 510), f"+{st['uplift']['net_pct']}% · cost −{rmoney(st['uplift']['cost_saving'])}", 28, "regular",
-         fade(INK, a, SOFT))
-    sliders = [("Agent call capacity", 0.2, 0.5), ("Contact cap / 7 days", 0.5, 0.33), ("Legal threshold", 0.35, 0.2)]
-    for i, (n_, s0, s1) in enumerate(sliders):
-        b = prog(lt, 7 + i * 0.6, 0.6)
-        y = 650 + i * 92
-        text(d, (1320, y), n_, 24, "regular", fade(INK, b, BG))
-        pos = s0 + (s1 - s0) * prog(lt, 9 + i * 0.8, 2)
-        d.rounded_rectangle((1320, y + 44, 1800, y + 52), radius=4, fill=fade((220, 226, 223), b, BG))
-        d.ellipse((1320 + 480 * pos - 14, y + 34, 1320 + 480 * pos + 14, y + 62), fill=fade(BRAND2, b, BG))
+# ------------------------------------------------------------------ standalone 3D Midnight Obsidian Pillow fallback
+def render_scene(t, D):
+    """Fast standalone 3D Midnight Obsidian 2D scene (used by unit tests & when --captures-dir is omitted)."""
+    img = studio_backdrop()
+    d = ImageDraw.Draw(img)
+    m = D["meta"]
+    ci = chapter_idx(t)
+    acc1, acc2 = CHAPTER_ACCENTS[ci]
+    lt = t - CHAPTERS[ci][0]
+
+    # Top title
+    titles = [
+        ("Sovereign Offline-First Overview", "SHA-256 Verified · Offline Rules · 4-Column 3D KPIs"),
+        ("Desk 1 · Retail / Consumer (NCA)", "NCA s86 / s126B / CFDC Hard Stops · Pre-Dial Scrub · Pre-90d Anti-Roll"),
+        ("Desk 2 · Trade Credit (B2B & Insurer)", "Human-Led Underwriting SOP · FX Claims Recon · Liaison Desks"),
+        ("G.E.A.R. Executable Governance", "7-ISO IMS · SOX 302/404/802 · 17 Frameworks · AI Kill Switch"),
+        ("Targets, Commission & Coaching Hub", "Daily/Weekly/Monthly Targets · Occupancy · Compliance-Gated Commission"),
+        ("Universal 8-Connector Enterprise Hub", "SAP FI-CA / FSCM + 6 Adapters · Live Dry-Runs · /plugin Sidebar"),
+        ("SHA-256 & External Merkle Anchor", "Tamper-Evident Hash Chain · 7-Year WORM Archival Receipts"),
+    ]
+    d.text((100, 120), titles[ci][0], font=font(54, "bold"), fill=INK)
+    d.text((102, 188), titles[ci][1], font=font(26, "regular"), fill=MUTED)
+    pill(d, (102, 238), "SHA-256 Verified", (110, 231, 183), (12, 62, 52), size=18, outline=EMERALD)
+    pill(d, (330, 238), "Offline Rules", (103, 232, 249), (12, 52, 74), size=18, outline=CYAN)
+
+    # 4-column 3D KPI strip
+    kpis = [
+        ("ACCOUNTS IN ARREARS", f"{m['accounts']:,}".replace(",", " "), f"{m['specialist']} specialist routed", COBALT),
+        ("EXPECTED NET (30D)", rmoney(m["expected_net"]), f"Arrears {rmoney(m['arrears'])}", EMERALD),
+        ("UPLIFT VS BUCKETS", f"+{rmoney(m['uplift_net'])}", f"+{m['uplift_pct']}% net", AMBER),
+        ("G.E.A.R. MATURITY", f"{m['maturity_pct']:.1f}%", f"{m['frameworks_count']} frameworks · 7-ISO", FUCHSIA),
+    ]
+    p = prog(lt, 0.2, 1.0)
+    for i, (lbl, val, sub, acc) in enumerate(kpis):
+        x0 = 100 + i * 435
+        card3d(d, (x0, 315, x0 + 405, 485), accent=acc)
+        d.text((x0 + 26, 345), lbl, font=font(17, "bold"), fill=DIM)
+        d.text((x0 + 26, 382), val, font=font(46, "bold"), fill=acc if i in (2, 3) else INK)
+        d.text((x0 + 26, 444), sub, font=font(19, "regular"), fill=MUTED)
+
+    # Lower 3D panel with animated multi-color bars
+    card3d(d, (100, 525, W - 100, 915), accent=acc1)
+    d.text((140, 560), f"Beat {ci + 1} · {CHAPTERS[ci][1]}", font=font(30, "bold"), fill=INK)
+    rows = [
+        ("Digital & Automated Nudges", 0.92, CYAN),
+        ("Early Collections & Pre-90d Trace", 0.64, COBALT),
+        ("7-Standard ISO IMS Readiness", m["iso_pct"] / 100.0, EMERALD),
+        ("SOX 302 / 404 / 802 Controls Passed", m["sox_passed"] / max(1, m["sox_total"]), FUCHSIA),
+        ("Universal 8-Connector Adapters Ready", 1.0, AMBER),
+    ]
+    for i, (lbl, frac, col) in enumerate(rows):
+        yy = 630 + i * 52
+        d.text((140, yy + 10), lbl, font=font(23, "semibold"), fill=MUTED, anchor="lm")
+        bar3d(d, (660, yy, W - 260, yy + 22), frac * p, col, radius=10)
+        d.text((W - 140, yy + 10), f"{frac * 100:.0f}%", font=font(23, "bold"), fill=INK, anchor="rm")
+    return img
 
 
-def scene_training(d, t, D):
-    lt = t
-    heading(d, lt, 0.1, "Agent & supervisor training, scored by the production rules",
-            "Five South African scenarios · best / acceptable / blocked, with the rule that decided it")
-    for i, sc in enumerate(D["train"]):
-        a = prog(lt, 1 + i * 1.6, 0.7)
-        y = 300 + i * 126
-        card(d, (120, y, 1800, y + 110), fill=fade(WHITE, a, BG), outline=fade(LINE, a, BG))
-        text(d, (160, y + 34), f"{i + 1}. {sc['title']}", 30, "semibold", fade(INK, a, WHITE), "lm")
-        b = prog(lt, 1.8 + i * 1.6, 0.5)
-        x = pill(d, (160, y + 60), "BEST  " + sc["best"], fade(BRAND, b, WHITE), fade(SOFT, b, WHITE), 20)
-        c = prog(lt, 2.3 + i * 1.6, 0.5)
-        pill(d, (x + 16, y + 60), "BLOCKED  " + sc["blocked"] + "  ·  " + sc["rule"], fade(RED, c, WHITE),
-             fade(RED_SOFT, c, WHITE), 20)
+SCENES = [(s, CHAPTERS[i + 1][0] if i + 1 < len(CHAPTERS) else SECONDS, None) for i, (s, _) in enumerate(CHAPTERS)]
 
 
-def scene_audit(d, t, D):
-    lt = t
-    heading(d, lt, 0.1, "Tamper-evident evidence for SARB, NCR and FSCA reviews",
-            "Every publish, follow-up, approval, route and copilot call is SHA-256 hash-chained")
-    chain = D["chain"]
-    for i, r in enumerate(chain):
-        a = prog(lt, 1 + i * 0.8, 0.6)
-        x = 120 + i * 430
-        card(d, (x, 320, x + 390, 600), fill=fade(WHITE, a, BG), outline=fade(BRAND2, a, BG), width=3)
-        text(d, (x + 26, 350), f"#{r['seq']}  {r['event_type']}", 24, "bold", fade(INK, a, WHITE))
-        text(d, (x + 26, 400), "prev", 20, "regular", fade(MUTED, a, WHITE))
-        text(d, (x + 26, 428), r["prev_hash"][:26] + "…", 22, "mono", fade(MUTED, a, WHITE))
-        text(d, (x + 26, 480), "record", 20, "regular", fade(MUTED, a, WHITE))
-        text(d, (x + 26, 508), r["record_hash"][:26] + "…", 22, "mono", fade(BRAND, a, WHITE))
-        if i:
-            d.line((x - 40, 460, x, 460), fill=fade(BRAND2, a, BG), width=5)
-    v = D["verify"]
-    a = prog(lt, 5, 0.6)
-    d.rounded_rectangle((120, 640, 900, 730), radius=45, fill=fade((223, 243, 234), a, BG))
-    d.line([(178, 686), (192, 702), (220, 668)], fill=fade(BRAND, a, BG), width=7, joint="curve")
-    text(d, (540, 685), f"SHA-256 Chain Verified · {v['checked_records']} records", 32, "bold", fade(BRAND, a, BG), "mm")
-    m = D["s"]["model"]
-    for i, (k, val) in enumerate([("AUC", m["auc"]), ("Gini", m["gini"]), ("PSI drift", m["psi"])]):
-        b = prog(lt, 6.5 + i * 0.5, 0.6)
-        x = 960 + i * 290
-        card(d, (x, 640, x + 260, 800), fill=fade(WHITE, b, BG), outline=fade(LINE, b, BG))
-        text(d, (x + 24, 668), k, 24, "regular", fade(MUTED, b, WHITE))
-        text(d, (x + 24, 712), str(val), 48, "bold", fade(INK, b, WHITE))
-    # closing card
-    e = prog(lt, 12.5, 1)
-    if e > 0:
-        d.rectangle((0, 96, W, H - 60), fill=mix(BG, DARK, e * 0.96))
-        text(d, (W / 2, 420), "CollectIQ", 110, "bold", mix(DARK, WHITE, e), "mm")
-        text(d, (W / 2, 530), "Lawful, explainable, audited collections & recoveries", 40, "regular", mix(DARK, (143, 211, 184), e), "mm")
-        text(d, (W / 2, 620), "Try the 2:30 live tour and the training scenarios at http://localhost:8765", 30, "regular",
-             mix(DARK, (207, 224, 217), e), "mm")
-        text(d, (W / 2, 700), "Prototype on synthetic data · thresholds need sign-off by Legal & Compliance", 24, "regular",
-             mix(DARK, GREY, e), "mm")
+def render_frame(t, D, visemes=None, captures_dir: Path | None = None):
+    if captures_dir:
+        return render_capture_frame(t, D, captures_dir)
+    img = render_scene(t, D)
+    img = _outro_overlay(img, t, D["meta"])
+    return overlay_chrome(img, t)
 
 
-# ====================================================================== timeline
-# scene (start, end, renderer); each renderer receives local time
-SCENES = [(0, 11, scene_problem), (11, 22, scene_model), (22, 48, scene_regulation), (48, 75, scene_copilot),
-          (75, 102, scene_hitl), (102, 118, scene_lab), (118, 132, scene_training), (132, 150, scene_audit)]
-
-# narration: (start second, latest end second, text). Captions and the voice track both come from here.
-NARRATION = [
-    (0.4, 10.6, "Bucket rules waste agent time and push customers who could be helped straight to legal."),
-    (11.2, 21.6, "CollectIQ scores every account, times nudges to payday, and lifts expected net collections."),
-    (22.4, 34.5, "Compliance runs first. Debt review, prescribed debt and s129 sequencing are hard gates."),
-    (35.0, 47.5, "Contact hours, contact caps and POPIA consent are enforced before anything is scheduled."),
-    (48.4, 61.0, "Agents get a ranked queue, reason codes, and a guarded copilot on every call."),
-    (61.5, 74.5, "A hardship alert fires mid-call, and collection wording on a disputed debt is blocked."),
-    (75.4, 88.0, "Payment arrangements follow up automatically: a reminder, a payment check, and grace outreach."),
-    (88.5, 101.5, "Acknowledgments of debt and panel handovers wait for a named supervisor, sealed with SHA-256."),
-    (102.4, 117.5, "The strategy lab compares champion and challenger on the same book, under the same rules."),
-    (118.4, 131.5, "Five training scenarios are scored by the rules that run in production."),
-    (132.4, 143.5, "Every decision is hash-chained, and model health is monitored for drift."),
-    (144.6, 149.6, "CollectIQ. Lawful, explainable, audited collections."),
-]
-
-# camera shots for the 2D renderer and Blender: (start, kind, focus box in 1920x1080 scene coords or None)
-SHOTS = [
-    (0, "presenter", None), (3, "wide", None), (11, "angled", None),
-    (22, "presenter", None), (25, "angled", None), (38, "wide", None),
-    (48, "presenter", None), (51, "wide", None), (64, "close", (120, 300, 1080, 940)),
-    (75, "presenter", None), (78, "wide", None), (88, "close", (100, 570, 1100, 950)),
-    (102, "presenter", None), (105, "wide", None),
-    (118, "presenter", None), (121, "angled", None),
-    (132, "presenter", None), (135, "close", (100, 300, 1820, 820)), (144, "wide", None),
-]
-
-
-def shot_at(t):
-    i = max(j for j, s in enumerate(SHOTS) if t >= s[0])
-    return i, SHOTS[i]
-
-
-# ====================================================================== narration audio + visemes
+# ------------------------------------------------------------------ narration audio + visemes (Windows SAPI COM)
 VISEMES = ["REST", "MBP", "AI", "E", "O", "FV", "ETC"]
 
 
@@ -644,83 +622,90 @@ def _letter_viseme(ch):
 
 
 def synthesize_narration(build: Path, total_seconds: float, log):
-    """Speak each narration line with the Windows speech engine (System.Speech) when present.
-    Returns (wav_path or None, segments[(start, duration, text)], voice_name)."""
-    import json
-    import wave
-    from array import array
-
-    ps = shutil.which("powershell") or shutil.which("pwsh")
+    """Speak each narration line via Windows SAPI COM (win32com) without launching external shell scripts."""
     segs = [(s, e, txt) for s, e, txt in NARRATION if s < total_seconds]
-    if not ps or sys.platform != "win32":
-        log("Voice: no speech engine found; video gets timed viseme animation without a voice track")
+    if sys.platform != "win32":
+        log("Voice: Windows SAPI unavailable; video gets timed viseme animation without voice")
         return None, [(s, min(e - s, 0.075 * len(txt)), txt) for s, e, txt in segs], None
+    try:
+        import win32com.client  # type: ignore
+    except ImportError:
+        log("Voice: win32com not installed; continuing without a voice track")
+        return None, [(s, min(e - s, 0.075 * len(txt)), txt) for s, e, txt in segs], None
+
     build.mkdir(parents=True, exist_ok=True)
-    jobs = [{"text": txt, "path": str(build / f"seg_{i:02d}.wav"), "rate": 1} for i, (s, e, txt) in enumerate(segs)]
-    script = build / "speak.ps1"
-    script.write_text(r'''
-param([string]$JobsFile)
-Add-Type -AssemblyName System.Speech
-$jobs = Get-Content -Raw -Path $JobsFile | ConvertFrom-Json
-$fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(22050, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
-$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$voice = ($s.GetInstalledVoices() | Where-Object { $_.Enabled } | ForEach-Object { $_.VoiceInfo.Name } | Sort-Object { if ($_ -match 'Zira') {0} else {1} } | Select-Object -First 1)
-if ($voice) { $s.SelectVoice($voice) }
-foreach ($j in $jobs) { $s.Rate = [int]$j.rate; $s.SetOutputToWaveFile($j.path, $fmt); $s.Speak($j.text); $s.SetOutputToNull() }
-Write-Output $voice
-''', encoding="utf-8")
-    durations, voice = {}, None
-    pending = list(range(len(jobs)))
-    for attempt in range(5):  # speed up any line that overruns its slot
-        sub = [jobs[i] for i in pending]
-        jf = build / "jobs.json"
-        jf.write_text(json.dumps(sub), encoding="utf-8")
-        r = subprocess.run([ps, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-JobsFile", str(jf)],
-                           capture_output=True, text=True)
-        if r.returncode != 0:
-            log(f"Voice: speech engine failed ({r.stderr.strip()[:200]}); continuing without a voice track")
-            return None, [(s, min(e - s, 0.075 * len(txt)), txt) for s, e, txt in segs], None
-        voice = (r.stdout.strip().splitlines() or [None])[-1]
-        again = []
-        for i in pending:
-            with wave.open(jobs[i]["path"]) as w:
-                durations[i] = w.getnframes() / w.getframerate()
-            slot = segs[i][1] - segs[i][0]
-            if durations[i] > slot and jobs[i]["rate"] < 6:
-                jobs[i]["rate"] += 2
-                again.append(i)
-        if not again:
-            break
-        pending = again
-    rate = 22050
-    mixbuf = array("h", bytes(2 * int(total_seconds * rate)))
+    voice_name = "default"
+    rate_hz = 22050
+    try:
+        speaker = win32com.client.Dispatch("SAPI.SpVoice")
+        voices = speaker.GetVoices()
+        chosen = None
+        for i in range(voices.Count):
+            v = voices.Item(i)
+            desc = v.GetDescription()
+            if "Zira" in desc:
+                chosen = v
+                break
+        if chosen is None and voices.Count > 0:
+            chosen = voices.Item(0)
+        if chosen is not None:
+            speaker.Voice = chosen
+            voice_name = chosen.GetDescription()
+
+        # SAFT22kHz16BitMono = 22
+        seg_paths = []
+        for i, (s, e, txt) in enumerate(segs):
+            slot = max(0.5, e - s - 0.12)
+            out_wav = build / f"seg_{i:02d}.wav"
+            speak_rate = 1
+            for _ in range(5):
+                stream = win32com.client.Dispatch("SAPI.SpFileStream")
+                fmt = win32com.client.Dispatch("SAPI.SpAudioFormat")
+                fmt.Type = 22  # 22050 Hz, 16-bit, mono PCM
+                stream.Format = fmt
+                stream.Open(str(out_wav), 3, False)  # SSFMCreateForWrite = 3
+                speaker.AudioOutputStream = stream
+                speaker.Rate = speak_rate
+                speaker.Speak(txt)
+                stream.Close()
+                with wave.open(str(out_wav), "rb") as w:
+                    dur = w.getnframes() / w.getframerate()
+                if dur <= slot or speak_rate >= 5:
+                    break
+                speak_rate += 1
+            seg_paths.append(out_wav)
+    except Exception as exc:
+        log(f"Voice: SAPI synthesis failed ({exc}); continuing without a voice track")
+        return None, [(s, min(e - s, 0.075 * len(txt)), txt) for s, e, txt in segs], None
+
+    mixbuf = array("h", bytes(2 * int(total_seconds * rate_hz)))
     out_segs = []
-    for i, (s, e, txt) in enumerate(segs):
-        with wave.open(jobs[i]["path"]) as w:
+    for (s, e, txt), wav_p in zip(segs, seg_paths):
+        with wave.open(str(wav_p), "rb") as w:
             data = array("h", w.readframes(w.getnframes()))
-        off = int(s * rate)
-        n = min(len(data), len(mixbuf) - off, int((e - s) * rate))
+        off = int(s * rate_hz)
+        n = min(len(data), len(mixbuf) - off, int((e - s) * rate_hz))
+        fade_n = min(330, n // 10)
+        for k in range(fade_n):
+            data[k] = int(data[k] * (k / max(1, fade_n)))
+            data[n - 1 - k] = int(data[n - 1 - k] * (k / max(1, fade_n)))
         mixbuf[off:off + n] = data[:n]
-        out_segs.append((s, n / rate, txt))
+        out_segs.append((s, n / rate_hz, txt))
+
     wav_path = build / "narration.wav"
     with wave.open(str(wav_path), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
-        w.setframerate(rate)
+        w.setframerate(rate_hz)
         w.writeframes(mixbuf.tobytes())
-    log(f"Voice: {voice or 'default'} via Windows System.Speech; {len(out_segs)} narration lines, "
-        f"{sum(d for _, d, _ in out_segs):.1f}s of speech")
-    return wav_path, out_segs, voice
+    log(f"Voice: {voice_name} via Windows SAPI COM; {len(out_segs)} lines, {sum(d for _, d, _ in out_segs):.1f}s spoken")
+    return wav_path, out_segs, voice_name
 
 
 def build_visemes(wav_path, segments, total_frames):
-    """Per frame: viseme class from the narration text, mouth openness from the voice loudness."""
-    import wave
-    from array import array
-
     env = [0.0] * total_frames
     if wav_path:
-        with wave.open(str(wav_path)) as w:
+        with wave.open(str(wav_path), "rb") as w:
             rate = w.getframerate()
             data = array("h", w.readframes(w.getnframes()))
         hop = rate // FPS
@@ -738,208 +723,18 @@ def build_visemes(wav_path, segments, total_frames):
             out.append({"v": "REST", "o": 0.0})
             continue
         s, d, txt = seg
-        idx = min(len(txt) - 1, int((t - s) / d * len(txt)))
+        idx = min(len(txt) - 1, int((t - s) / max(d, 1e-4) * len(txt)))
         v = _letter_viseme(txt[idx])
-        if wav_path:
-            o = env[f]
-        else:  # no audio: syllable-rate open/close pattern
-            o = 0.55 + 0.45 * math.sin((t - s) * 2 * math.pi * 4.2) if v != "REST" else 0.0
+        o = env[f] if wav_path else (0.55 + 0.45 * math.sin((t - s) * 2 * math.pi * 4.2) if v != "REST" else 0.0)
         if o < 0.06:
             v = "REST"
         out.append({"v": v, "o": round(clamp(o), 3)})
-    # light smoothing of openness
     for i in range(1, total_frames - 1):
         out[i]["o"] = round((out[i - 1]["o"] + 2 * out[i]["o"] + out[i + 1]["o"]) / 4, 3)
     return out
 
 
-# ====================================================================== 2D presenter + virtual camera
-SKIN, HAIR, BLAZER = (198, 140, 105), (40, 30, 26), BRAND
-
-
-def draw_presenter(img, box, vis, t, label=True):
-    """Stylised presenter with viseme lip-sync and blinking, inside box (x0, y0, x1, y1)."""
-    d = ImageDraw.Draw(img)
-    x0, y0, x1, y1 = box
-    w_, h_ = x1 - x0, y1 - y0
-    d.rounded_rectangle(box, radius=int(min(w_, h_) * 0.06), fill=(22, 46, 38))
-    for i in range(6):  # soft studio light
-        r = int(min(w_, h_) * (0.55 - i * 0.07))
-        cx, cy = x0 + w_ * 0.5, y0 + h_ * 0.42
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=mix((22, 46, 38), (44, 86, 72), (i + 1) / 7))
-    s = min(w_ / 520, h_ / 640)
-    cx = x0 + w_ / 2
-    bob = math.sin(t * 1.3) * 4 * s
-    hy = y0 + h_ * 0.40 + bob  # head centre
-    # body
-    d.rounded_rectangle((cx - 190 * s, hy + 150 * s, cx + 190 * s, y1 + 40 * s), radius=int(110 * s), fill=BLAZER)
-    d.polygon([(cx - 50 * s, hy + 150 * s), (cx + 50 * s, hy + 150 * s), (cx, hy + 250 * s)], fill=(236, 240, 238))
-    d.rectangle((cx - 34 * s, hy + 95 * s, cx + 34 * s, hy + 160 * s), fill=mix(SKIN, (0, 0, 0), 0.12))
-    # head and hair
-    d.ellipse((cx - 112 * s, hy - 140 * s, cx + 112 * s, hy + 130 * s), fill=SKIN)
-    d.chord((cx - 120 * s, hy - 160 * s, cx + 120 * s, hy + 20 * s), 180, 360, fill=HAIR)
-    d.ellipse((cx - 124 * s, hy - 40 * s, cx - 96 * s, hy + 24 * s), fill=mix(SKIN, (0, 0, 0), 0.1))
-    d.ellipse((cx + 96 * s, hy - 40 * s, cx + 124 * s, hy + 24 * s), fill=mix(SKIN, (0, 0, 0), 0.1))
-    # eyes with blink every ~3.7 s
-    blink = 1.0 - (0.9 if (t % 3.7) < 0.12 else 0.0)
-    for ex in (-42, 42):
-        ey = hy - 8 * s
-        d.ellipse((cx + (ex - 15) * s, ey - 11 * s * blink, cx + (ex + 15) * s, ey + 11 * s * blink), fill=(250, 250, 248))
-        if blink > 0.5:
-            d.ellipse((cx + (ex - 7) * s, ey - 7 * s, cx + (ex + 7) * s, ey + 7 * s), fill=(45, 35, 30))
-        d.line((cx + (ex - 20) * s, ey - 28 * s, cx + (ex + 18) * s, ey - 31 * s), fill=HAIR, width=max(2, int(6 * s)))
-    d.line((cx, hy + 5 * s, cx - 8 * s, hy + 38 * s, cx + 4 * s, hy + 40 * s), fill=mix(SKIN, (0, 0, 0), 0.25),
-           width=max(1, int(3 * s)))
-    # mouth from viseme + openness
-    v, o = vis["v"], vis["o"]
-    my = hy + 74 * s
-    lip = (150, 62, 62)
-    shapes = {"REST": (34, 3), "MBP": (30, 2), "AI": (30, 10 + 26 * o), "E": (42, 6 + 14 * o), "O": (18, 12 + 20 * o),
-              "FV": (32, 5 + 6 * o), "ETC": (28, 6 + 16 * o)}
-    mw, mh = shapes.get(v, (30, 4))
-    mw, mh = mw * s, mh * s
-    if v in ("REST", "MBP"):
-        d.line((cx - mw, my, cx + mw, my), fill=lip, width=max(2, int((5 if v == "MBP" else 4) * s)))
-    else:
-        d.ellipse((cx - mw, my - mh, cx + mw, my + mh), fill=(90, 30, 34), outline=lip, width=max(2, int(4 * s)))
-        if v in ("AI", "E", "ETC") and mh > 8 * s:
-            d.rectangle((cx - mw * 0.6, my - mh + 2 * s, cx + mw * 0.6, my - mh + 8 * s), fill=(245, 245, 240))
-        if v == "FV":
-            d.line((cx - mw * 0.7, my - 2 * s, cx + mw * 0.7, my - 2 * s), fill=(245, 245, 240), width=max(2, int(5 * s)))
-    if label:
-        f = font(max(14, int(26 * s)), "semibold")
-        d.rounded_rectangle((x0 + 18 * s, y1 - 64 * s, x0 + 18 * s + f.getlength("CollectIQ guide") + 36 * s, y1 - 18 * s),
-                            radius=int(20 * s), fill=(16, 35, 29))
-        d.text((x0 + 36 * s, y1 - 41 * s), "CollectIQ guide", font=f, fill=(207, 224, 217), anchor="lm")
-
-
-def _perspective_coeffs(dst, src):
-    """Coefficients mapping output (dst) quad to input (src) quad for Image.transform(PERSPECTIVE)."""
-    a, b = [], []
-    for (x, y), (u, v) in zip(dst, src):
-        a.append([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.append(u)
-        a.append([0, 0, 0, x, y, 1, -v * x, -v * y]); b.append(v)
-    n = 8
-    m = [row[:] + [b[i]] for i, row in enumerate(a)]
-    for c in range(n):
-        p = max(range(c, n), key=lambda r: abs(m[r][c]))
-        m[c], m[p] = m[p], m[c]
-        for r in range(c + 1, n):
-            f = m[r][c] / m[c][c]
-            for k in range(c, n + 1):
-                m[r][k] -= f * m[c][k]
-    x = [0.0] * n
-    for r in range(n - 1, -1, -1):
-        x[r] = (m[r][n] - sum(m[r][k] * x[k] for k in range(r + 1, n))) / m[r][r]
-    return x
-
-
-_STUDIO = {}
-
-
-def studio_bg():
-    if "bg" not in _STUDIO:
-        img = Image.new("RGB", (W, H), (12, 26, 21))
-        d = ImageDraw.Draw(img)
-        for i in range(40):
-            y = int(H * 0.68 + i * 9)
-            d.rectangle((0, y, W, y + 9), fill=mix((12, 26, 21), (30, 54, 46), i / 40))
-        _STUDIO["bg"] = img
-    return _STUDIO["bg"].copy()
-
-
-def compose_shot(scene_img, kind, focus, t_in_shot, vis, t):
-    """Turn a flat scene render into a camera shot."""
-    if kind == "close":
-        x0, y0, x1, y1 = focus
-        z = ease(t_in_shot / 2.5)
-        bx0, by0, bx1, by1 = (0 + (x0 - 0) * z, 0 + (y0 - 0) * z, W + (x1 - W) * z, H + (y1 - H) * z)
-        bw, bh = bx1 - bx0, by1 - by0  # keep 16:9
-        if bw / bh > W / H:
-            nh = bw * H / W
-            by0 -= (nh - bh) / 2; by1 = by0 + nh
-        else:
-            nw = bh * W / H
-            bx0 -= (nw - bw) / 2; bx1 = bx0 + nw
-        img = scene_img.resize((W, H), Image.BICUBIC, box=(bx0, by0, bx1, by1))
-        draw_presenter(img, (W - 330, H - 470, W - 30, H - 80), vis, t, label=False)
-        return img
-    if kind == "presenter":
-        img = studio_bg()
-        sm = scene_img.resize((W // 2, H // 2), Image.BILINEAR)
-        img.paste(sm, (W - W // 2 - 80, 150))
-        d = ImageDraw.Draw(img)
-        d.rectangle((W - W // 2 - 84, 146, W - 76, 150 + H // 2 + 4), outline=(79, 160, 132), width=4)
-        draw_presenter(img, (90, 120, 840, H - 70), vis, t)
-        return img
-    img = studio_bg()
-    if kind == "wide":
-        dolly = 0.80 + 0.03 * ease(t_in_shot / 6)
-        sw, sh = int(W * dolly), int(H * dolly)
-        sm = scene_img.resize((sw, sh), Image.BILINEAR)
-        x, y = 60, (H - sh) // 2 - 10
-        img.paste(sm, (x, y))
-        ImageDraw.Draw(img).rectangle((x - 4, y - 4, x + sw + 4, y + sh + 4), outline=(79, 160, 132), width=4)
-        draw_presenter(img, (x + sw - 40, H - 520, W - 30, H - 70), vis, t, label=False)
-        return img
-    # angled: perspective yaw, as if viewed over the presenter's shoulder
-    yaw = 0.10 + 0.04 * math.sin(t_in_shot * 0.25)
-    dst = [(150, 110), (W - 380, 150 + yaw * 400), (W - 380, H - 170 - yaw * 400), (150, H - 110)]
-    coeffs = _perspective_coeffs(dst, [(0, 0), (W, 0), (W, H), (0, H)])
-    warped = scene_img.transform((W, H), Image.PERSPECTIVE, coeffs, Image.BILINEAR)
-    mask = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(mask).polygon(dst, fill=255)
-    img.paste(warped, (0, 0), mask)
-    ImageDraw.Draw(img).line(dst + [dst[0]], fill=(79, 160, 132), width=4)
-    draw_presenter(img, (W - 520, H - 600, W + 40, H + 40), vis, t, label=False)
-    return img
-
-
-def render_scene(t, D):
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
-    start, end, fn = max((s for s in SCENES if t >= s[0]), key=lambda s: s[0])
-    fn(d, t - start, D)
-    return img
-
-
-def narration_caption(img, t):
-    seg = next(((s, e, txt) for s, e, txt in NARRATION if s <= t < e), None)
-    if not seg:
-        return
-    d = ImageDraw.Draw(img)
-    a = prog(t, seg[0], 0.35) * (1 - prog(t, seg[1] - 0.35, 0.35))
-    f = font(32, "semibold")
-    lines = wrap(seg[2], 32, "semibold", 1500)
-    width = max(f.getlength(ln) for ln in lines) + 80
-    hgt = 26 + 44 * len(lines)
-    x0, y0 = (W - width) / 2, H - 92 - hgt
-    over = Image.new("RGBA", (int(width), int(hgt)), (16, 35, 29, int(225 * a)))
-    img.paste(over, (int(x0), int(y0)), over)
-    for i, ln in enumerate(lines):
-        d.text((W / 2, y0 + 13 + 22 + i * 44), ln, font=f, fill=mix((16, 35, 29), WHITE, a), anchor="mm")
-
-
-def overlay_chrome(img, t):
-    chrome(ImageDraw.Draw(img), t)
-    narration_caption(img, t)
-    return img
-
-
-def render_frame(t, D, visemes=None):
-    f = min(int(t * FPS), len(visemes) - 1) if visemes else 0
-    vis = visemes[f] if visemes else {"v": "REST", "o": 0}
-    i, (s0, kind, focus) = shot_at(t)
-    img = compose_shot(render_scene(t, D), kind, focus, t - s0, vis, t)
-    # 0.35 s crossfade into each new shot
-    if i > 0 and t - s0 < 0.35:
-        ps0, pkind, pfocus = SHOTS[i - 1]
-        prev = compose_shot(render_scene(max(0, s0 - 0.01), D), pkind, pfocus, s0 - ps0, vis, t)
-        img = Image.blend(prev, img, (t - s0) / 0.35)
-    return overlay_chrome(img, t)
-
-
-# ====================================================================== tools
+# ------------------------------------------------------------------ tools
 def find_ffmpeg():
     exe = shutil.which("ffmpeg")
     if exe:
@@ -979,160 +774,294 @@ def probe_duration(path: Path, exe: str) -> float:
 
 def probe_streams(path: Path, exe: str) -> str:
     out = subprocess.run([exe, "-i", str(path)], capture_output=True, text=True).stderr
-    return "; ".join(l.strip() for l in out.splitlines() if "Stream #" in l)
+    return "; ".join(ln.strip() for ln in out.splitlines() if "Stream #" in ln)
 
 
-# ====================================================================== main
+def check_faststart(path: Path) -> bool:
+    """Return True if the MP4 moov atom appears before mdat (required for progressive/streaming playback)."""
+    data = path.read_bytes()
+    pos, n = 0, len(data)
+    moov_pos = mdat_pos = None
+    while pos + 8 <= n:
+        size = int.from_bytes(data[pos:pos + 4], "big")
+        atom = data[pos + 4:pos + 8]
+        if size == 1 and pos + 16 <= n:
+            size = int.from_bytes(data[pos + 8:pos + 16], "big")
+        elif size == 0:
+            size = n - pos
+        if size < 8:
+            break
+        if atom == b"moov" and moov_pos is None:
+            moov_pos = pos
+        elif atom == b"mdat" and mdat_pos is None:
+            mdat_pos = pos
+        pos += size
+    return moov_pos is not None and mdat_pos is not None and moov_pos < mdat_pos
+
+
+def _render_slides_mode(ffmpeg, D, captures_dir: Path | None, build: Path, total_seconds: float,
+                        ow: int, oh: int, crf: int, maxrate: str, preset: str, wav: Path | None,
+                        out: Path, log):
+    """Low-RAM, razor-sharp 1920x1080 keyframe+crossfade renderer via ffmpeg concat demuxer."""
+    slides_dir = build / "slides"
+    if slides_dir.exists():
+        for p in slides_dir.glob("*.png"):
+            p.unlink()
+    slides_dir.mkdir(parents=True, exist_ok=True)
+
+    # Collect exact cut points: clips, narration starts/ends, intro/outro fades, and 1.0s clock ticks
+    cuts = {0.0, round(total_seconds, 3)}
+    for s0, s1, *_ in CAPTURE_CLIPS:
+        if 0 < s0 < total_seconds:
+            cuts.add(round(s0, 3))
+            # 4 smooth crossfade steps across 0.36s after every clip cut
+            for k in (1, 2, 3, 4):
+                tk = round(s0 + k * 0.09, 3)
+                if tk < total_seconds:
+                    cuts.add(tk)
+    for s, e, _ in NARRATION:
+        if 0 < s < total_seconds:
+            cuts.add(round(s + 0.05, 3))
+        if 0 < e < total_seconds:
+            cuts.add(round(e, 3))
+    for k in range(5):
+        for tk in (2.3 + k * 0.22, 144.8 + k * 0.22):
+            if 0 < tk < total_seconds:
+                cuts.add(round(tk, 3))
+    for sec in range(1, int(total_seconds)):
+        cuts.add(float(sec))
+
+    times = sorted(cuts)
+    # Merge intervals shorter than 0.06s to avoid tiny duplicate frames
+    filtered = [times[0]]
+    for t in times[1:]:
+        if t - filtered[-1] >= 0.06 or t == times[-1]:
+            filtered.append(t)
+    times = filtered
+
+    log(f"Slides mode: rendering {len(times) - 1} crisp {ow}x{oh} LANCZOS frames (with 0.36s crossfades + 1s clock ticks)")
+    t0 = time.time()
+    manifest_lines = []
+    # Cache raw frame at clip-change boundaries for ultra-fast crossfade & 1s clock redraws
+    last_base_key = None
+    last_base_img = None
+    last_badge = None
+
+    def static_clip_frame(t_val):
+        idx = 0
+        for i, c in enumerate(CAPTURE_CLIPS):
+            if t_val >= c[0]:
+                idx = i
+        clip = CAPTURE_CLIPS[idx]
+        s0, s1, spec, z0, z1, py0, py1, badge = clip
+        # Fixed razor-sharp LANCZOS framing (slight zoom to midpoint, no pixel shimmer)
+        fx0, fy0, fx1, fy1 = FRAME_BOX
+        fw, fh = fx1 - fx0, fy1 - fy0
+        bkey = ("base", idx, captures_dir is not None)
+        if bkey not in _CACHE:
+            bkeys = [k for k in _CACHE if isinstance(k, tuple) and k[0] == "base"]
+            while len(bkeys) >= 2:
+                _CACHE.pop(bkeys.pop(0), None)
+            if captures_dir:
+                if isinstance(spec, tuple):
+                    left = _load_capture(captures_dir, spec[0])
+                    right = _load_capture(captures_dir, spec[1])
+                    stage = studio_backdrop().crop(FRAME_BOX)
+                    gap = 22
+                    rw = int(fh * right.width / right.height)
+                    lw = fw - rw - gap
+                    l_ch = left.height
+                    l_cw = min(left.width, int(l_ch * lw / fh))
+                    l_x0 = min(int(268 * left.width / 1280), max(0, left.width - l_cw))
+                    stage.paste(left.resize((lw, fh), Image.LANCZOS, box=(l_x0, 0, l_x0 + l_cw, l_ch)), (0, 0))
+                    stage.paste(right.resize((rw, fh), Image.LANCZOS), (lw + gap, 0))
+                    sd = ImageDraw.Draw(stage)
+                    sd.rectangle((0, 0, lw - 1, fh - 1), outline=SKY, width=3)
+                    sd.rectangle((lw + gap, 0, fw - 1, fh - 1), outline=EMERALD, width=3)
+                else:
+                    src = _load_capture(captures_dir, spec)
+                    sw, sh = src.size
+                    # Fit cleanly keeping full crisp UI width and top visibility (aspect-preserving)
+                    cw = sw
+                    ch = min(sh, cw * fh / fw)
+                    cy = sh * ((py0 + py1) * 0.5)
+                    by0 = clamp(cy - ch / 2, 0, sh - ch)
+                    stage = src.resize((fw, fh), Image.LANCZOS, box=(0, by0, cw, by0 + ch))
+                canvas = studio_backdrop()
+                acc1, _ = CHAPTER_ACCENTS[chapter_idx(s0)]
+                cd = ImageDraw.Draw(canvas)
+                cd.rounded_rectangle((fx0 - 8, fy0 - 8, fx1 + 8, fy1 + 8), radius=14, fill=(3, 7, 16))
+                canvas.paste(stage, (fx0, fy0))
+                cd.rounded_rectangle((fx0 - 2, fy0 - 2, fx1 + 2, fy1 + 2), radius=8, outline=acc1, width=3)
+                _CACHE[bkey] = (canvas, f"{chapter_idx(s0) + 1}/{len(CHAPTERS)}  ·  {badge}")
+            else:
+                _CACHE[bkey] = (render_scene(s0 + 1.2, D), None)
+        return idx, _CACHE[bkey]
+
+    # Force full-opacity caption during static slides (smooth fades happen on clip/caption boundaries)
+    for i in range(len(times) - 1):
+        ts, te = times[i], times[i + 1]
+        dur = te - ts
+        idx, (base_img, badge) = static_clip_frame(ts)
+        s0 = CAPTURE_CLIPS[idx][0]
+        if idx > 0 and ts - s0 < 0.36:
+            _, (prev_img, _) = static_clip_frame(s0 - 0.01)
+            frame = Image.blend(prev_img, base_img, clamp((ts - s0) / 0.36))
+        else:
+            frame = base_img.copy()
+        frame = _intro_overlay(frame, ts, D["meta"])
+        frame = _outro_overlay(frame, ts, D["meta"])
+        # Pass mid-segment time slightly past caption start so caption renders at full crisp opacity
+        frame = overlay_chrome(frame, ts + min(0.35, dur * 0.5), badge_text=badge)
+        if (ow, oh) != (W, H):
+            resized = frame.resize((ow, oh), Image.LANCZOS)
+            frame.close()
+            frame = resized
+        fpath = slides_dir / f"s_{i:04d}.png"
+        frame.save(fpath, compress_level=1)
+        frame.close()
+        manifest_lines.append(f"file '{fpath.name}'")
+        manifest_lines.append(f"duration {dur:.4f}")
+        if i % 60 == 0:
+            print(f"  slide {i}/{len(times) - 1} ({ts:5.1f}s, {time.time() - t0:4.1f}s elapsed)", flush=True)
+    # concat demuxer requires repeating the final file
+    manifest_lines.append(f"file '{(slides_dir / f's_{len(times) - 2:04d}.png').name}'")
+    manifest = slides_dir / "slides.txt"
+    manifest.write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
+
+    vid_tmp = build / "video_only.mp4" if wav else out
+    enc_cmd = [
+        ffmpeg, "-y", "-loglevel", "error", "-threads", "2",
+        "-f", "concat", "-safe", "0", "-i", str(manifest),
+        "-an", "-c:v", "libx264", "-preset", preset, "-tune", "stillimage",
+        "-crf", str(crf), "-maxrate", maxrate, "-bufsize", "2800k",
+        "-x264-params", "rc-lookahead=10:ref=2",
+        "-r", str(FPS), "-vsync", "cfr", "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart", "-t", f"{total_seconds:.3f}", str(vid_tmp),
+    ]
+    print(f"Encoding H.264 stream ({ow}x{oh}, {FPS} fps, stillimage)...", flush=True)
+    if subprocess.run(enc_cmd).returncode != 0:
+        sys.exit("ffmpeg concat encode failed")
+
+    if wav:
+        mux_cmd = [
+            ffmpeg, "-y", "-loglevel", "error",
+            "-i", str(vid_tmp), "-i", str(wav),
+            "-map", "0:v", "-map", "1:a",
+            "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
+            "-movflags", "+faststart", "-shortest",
+            "-t", f"{total_seconds:.3f}", str(out),
+        ]
+        if subprocess.run(mux_cmd).returncode != 0:
+            sys.exit("ffmpeg audio mux failed")
+
+
+# ------------------------------------------------------------------ main
 def main(argv=None):
     import argparse
-    import json
-    global W, H
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--seconds", type=float, default=SECONDS)
-    ap.add_argument("--renderer", choices=["auto", "blender", "2d"], default="auto")
-    ap.add_argument("--no-voice", action="store_true", help="skip the synthesized narration track")
-    ap.add_argument("--size", default=f"{W}x{H}", help="output size, e.g. 1920x1080 (2D renderer scales its output)")
-    ap.add_argument("--blender-frames", default=None, help="Blender only: render a frame range like 1-30 (testing)")
-    ap.add_argument("--build-dir", default=str(ROOT / "docs" / "build"), help="working folder for audio, visemes, frames")
-    ap.add_argument("--blender-jobs", type=int, default=3, help="parallel Blender processes over frame ranges")
-    ap.add_argument("--resume", action="store_true", help="Blender: keep frames already rendered and render only the missing ones")
-    ap.add_argument("--blender-samples", type=int, default=4, help="EEVEE render samples")
+    ap.add_argument("--renderer", choices=["auto", "blender", "2d"], default="2d")
+    ap.add_argument("--mode", choices=["auto", "slides", "pipe"], default="auto",
+                    help="slides: low-RAM crisp LANCZOS keyframes+crossfades; pipe: frame-by-frame rawvideo")
+    ap.add_argument("--no-voice", action="store_true", help="skip synthesized narration track")
+    ap.add_argument("--size", default=f"{W}x{H}", help="output size, e.g. 1920x1080")
+    ap.add_argument("--build-dir", default=str(ROOT / "docs" / "build"))
+    ap.add_argument("--captures-dir", default=None, help="directory of live browser UI PNG captures + live_meta.json")
+    ap.add_argument("--crf", type=int, default=22, help="x264 CRF quality (lower = sharper, larger)")
+    ap.add_argument("--maxrate", default="1400k", help="x264 max bitrate to enforce <= 30 MB cap")
+    ap.add_argument("--preset", default="veryfast", help="x264 preset (veryfast keeps RAM low and speed high)")
+    ap.add_argument("--render-fps", type=int, default=FPS, help="capture render frame rate (output stays 30 fps)")
+    ap.add_argument("--reuse-audio", action="store_true", help="reuse existing <build-dir>/narration.wav when present")
     args = ap.parse_args(argv)
+
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     build = Path(args.build_dir)
     build.mkdir(parents=True, exist_ok=True)
+    captures_dir = Path(args.captures_dir) if args.captures_dir else None
     report = []
-    log = lambda m: (print(m, flush=True), report.append(m))  # noqa: E731
+    log = lambda msg: (print(msg, flush=True), report.append(msg))  # noqa: E731
 
     ffmpeg, ff_note = find_ffmpeg()
     blender, bl_note = find_blender()
     log(f"Tools: ffmpeg {ff_note}; blender {bl_note}")
     if not ffmpeg:
-        sys.exit("No video encoder: install ffmpeg or `pip install imageio-ffmpeg`.")
-    renderer = args.renderer
-    if renderer == "auto":
-        renderer = "blender" if blender else "2d"
-    if renderer == "blender" and not blender:
-        sys.exit("Blender requested but not found (set BLENDER_PATH).")
-    log(f"Renderer: {'Blender headless (multi-angle 3D, shape-key lip-sync)' if renderer == 'blender' else '2D multi-angle renderer (virtual cameras, viseme lip-sync)'}")
+        sys.exit("No video encoder: install ffmpeg or imageio-ffmpeg.")
 
-    D = gather()
+    D = gather(captures_dir)
     total_frames = int(round(args.seconds * FPS))
-    wav, segs, voice = (None, [(s, min(e - s, 0.075 * len(x)), x) for s, e, x in NARRATION], None) if args.no_voice \
-        else synthesize_narration(build, args.seconds, log)
+    existing_wav = build / "narration.wav"
+    if args.no_voice:
+        wav, segs, voice = None, [(s, min(e - s, 0.075 * len(x)), x) for s, e, x in NARRATION if s < args.seconds], None
+    elif args.reuse_audio and existing_wav.is_file() and existing_wav.stat().st_size > 1024:
+        wav = existing_wav
+        segs = [(s, min(e - s, 0.075 * len(x)), x) for s, e, x in NARRATION if s < args.seconds]
+        voice = "reused"
+        log(f"Voice: reused {existing_wav} ({existing_wav.stat().st_size / 1e6:.2f} MB)")
+    else:
+        wav, segs, voice = synthesize_narration(build, args.seconds, log)
     visemes = build_visemes(wav, segs, total_frames)
     (build / "visemes.json").write_text(json.dumps({"fps": FPS, "frames": visemes}), encoding="utf-8")
     ow, oh = (int(x) for x in args.size.lower().split("x"))
+    rfps = max(1, min(FPS, int(args.render_fps)))
+    rframes = int(round(args.seconds * rfps))
 
-    audio_in = ["-i", str(wav)] if wav else []
-    audio_map = ["-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "128k"] if wav else []
-    enc = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-           "-t", f"{args.seconds:.3f}", str(out)]
     start = time.time()
+    use_slides = (args.mode == "slides") or (args.mode == "auto" and captures_dir is not None and args.seconds >= 10)
+    if use_slides:
+        _render_slides_mode(ffmpeg, D, captures_dir, build, args.seconds, ow, oh,
+                            args.crf, args.maxrate, args.preset, wav, out, log)
+    else:
+        # Two-stage encode: (1) video-only rawvideo pipe (avoids dual-input rawvideo mux buffering/OOM),
+        # (2) fast stream-copy mux with AAC narration and +faststart moov atom at front of file.
+        vid_tmp = build / "video_only.mp4" if wav else out
+        enc_cmd = [
+            ffmpeg, "-y", "-loglevel", "error", "-threads", "2",
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{ow}x{oh}", "-r", str(rfps),
+            "-i", "-", "-an",
+            "-c:v", "libx264", "-preset", args.preset, "-tune", "stillimage",
+            "-crf", str(args.crf), "-maxrate", args.maxrate, "-bufsize", "2800k",
+            "-x264-params", "rc-lookahead=10:ref=2",
+            "-r", str(FPS), "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            "-t", f"{args.seconds:.3f}", str(vid_tmp),
+        ]
+        mode = "live UI capture compositor" if captures_dir else "standalone 3D Midnight Obsidian 2D renderer"
+        log(f"Renderer: {mode} ({ow}x{oh}, render {rfps} fps -> {FPS} fps, {rframes} rendered frames)")
 
-    if renderer == "blender":
-        stills = build / "stills"
-        stills.mkdir(exist_ok=True)
-        # one screen image per narration line (plus scene starts), rendered from the 2D scenes
-        cuts = sorted({0.0} | {float(s) for s, _, _ in SCENES} | {float(s) for s, _, _ in NARRATION} | {args.seconds})
-        cuts = [c for c in cuts if c <= args.seconds]
-        cuts = [c for i, c in enumerate(cuts) if i == 0 or i == len(cuts) - 1 or c - cuts[i - 1] >= 2.0]
-        screens = []
-        for a, b in zip(cuts, cuts[1:]):
-            p = stills / f"screen_{len(screens):03d}.png"
-            render_scene(b - 0.05, D).save(p)  # after the scene's counters and reveals have settled
-            screens.append({"start": round(a * FPS) + 1, "end": round(b * FPS), "image": str(p)})
-        frames_dir = build / "blender_frames"
-        frames_dir.mkdir(exist_ok=True)
-        if not args.resume:
-            for old in frames_dir.glob("*.png"):
-                old.unlink()
-        cfg = {"fps": FPS, "frames": total_frames, "width": W, "height": H, "screens": screens,
-               "shots": [{"start": round(s * FPS) + 1, "kind": k, "focus": f} for s, k, f in SHOTS if s < args.seconds],
-               "visemes": str(build / "visemes.json"), "output": str(frames_dir / "frame_####"),
-               "samples": args.blender_samples}
-        (build / "blender_scene.json").write_text(json.dumps(cfg, indent=1), encoding="utf-8")
-        base = [blender, "-b", "--factory-startup", "--python-exit-code", "1", "-P",
-                str(ROOT / "scripts" / "blender_render_demo.py"), "--", str(build / "blender_scene.json")]
-        def missing_ranges():
-            have = {int(p.stem.split("_")[1]) for p in frames_dir.glob("frame_*.png")}
-            out_, cur = [], None
-            for f in range(1, total_frames + 1):
-                if f not in have:
-                    cur = [f, f] if cur is None or f != cur[1] + 1 else [cur[0], f]
-                    if not out_ or out_[-1][0] != cur[0]:
-                        out_.append(cur)
-                    else:
-                        out_[-1] = cur
-            return [f"{a}-{b}" for a, b in out_]
-
-        if args.blender_frames:
-            ranges = [args.blender_frames]
-        elif args.resume:
-            ranges = missing_ranges()
-            log(f"Blender: resuming; {sum(1 for _ in frames_dir.glob('frame_*.png'))} frames already rendered")
-        else:
-            n = max(1, args.blender_jobs)
-            step = math.ceil(total_frames / n)
-            ranges = [f"{a}-{min(total_frames, a + step - 1)}" for a in range(1, total_frames + 1, step)]
-        log(f"Blender: rendering {total_frames} frames headless in {len(ranges)} process(es): {', '.join(ranges)}")
-        procs = []
-        for k, rg in enumerate(ranges):
-            lf = open(build / f"blender_{k}.log", "w", encoding="utf-8")
-            procs.append((subprocess.Popen(base + [rg], stdout=lf, stderr=subprocess.STDOUT), lf))
-        codes = []
-        for p_, lf in procs:
-            codes.append(p_.wait())
-            lf.close()
-        if any(codes) and not args.blender_frames:
-            # a parallel process can crash under GPU contention: retry what is missing, one process at a time
-            retry = missing_ranges()
-            log(f"Blender: exit codes {codes}; retrying missing range(s) {', '.join(retry)} in a single process")
-            codes = []
-            for k, rg in enumerate(retry):
-                with open(build / f"blender_retry_{k}.log", "w", encoding="utf-8") as lf:
-                    codes.append(subprocess.run(base + [rg], stdout=lf, stderr=subprocess.STDOUT).returncode)
-            if not missing_ranges():
-                codes = [c if c else 0 for c in codes]
-        (build / "blender.log").write_text("\n".join((build / f"blender_{k}.log").read_text(encoding="utf-8", errors="replace")
-                                                     for k in range(len(ranges))), encoding="utf-8")
-        produced = sorted(frames_dir.glob("frame_*.png"))
-        if any(codes) or not produced or (not args.blender_frames and missing_ranges()):
-            log(f"Blender failed (exit codes {codes}); see docs/build/blender.log. Falling back to the 2D renderer.")
-            renderer = "2d"
-        else:
-            log(f"Blender: {len(produced)} frames in {time.time() - start:.0f}s; adding captions and encoding")
-            cmd = [ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{ow}x{oh}", "-r", str(FPS),
-                   "-i", "-", *audio_in, *audio_map, *enc]
-            proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-            for i in range(total_frames):
-                fpath = frames_dir / f"frame_{min(i + 1, len(produced)):04d}.png"
-                if not fpath.exists():
-                    fpath = produced[min(i, len(produced) - 1)]
-                img = overlay_chrome(Image.open(fpath).convert("RGB").resize((W, H)), i / FPS)
-                proc.stdin.write((img if (ow, oh) == (W, H) else img.resize((ow, oh), Image.LANCZOS)).tobytes())
-            proc.stdin.close()
-            if proc.wait() != 0:
-                sys.exit("ffmpeg failed")
-
-    if renderer == "2d":
-        cmd = [ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{ow}x{oh}", "-r", str(FPS),
-               "-i", "-", *audio_in, *audio_map, *enc]
-        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-        for i in range(total_frames):
-            img = render_frame(i / FPS, D, visemes)
-            proc.stdin.write((img if (ow, oh) == (W, H) else img.resize((ow, oh), Image.BILINEAR)).tobytes())
-            if i % (FPS * 15) == 0:
-                print(f"  {i / FPS:5.0f}s rendered ({time.time() - start:5.1f}s elapsed)", flush=True)
+        proc = subprocess.Popen(enc_cmd, stdin=subprocess.PIPE)
+        for i in range(rframes):
+            t = i / rfps
+            img = render_frame(t, D, visemes, captures_dir=captures_dir)
+            out_img = img if (ow, oh) == (W, H) else img.resize((ow, oh), Image.BILINEAR)
+            proc.stdin.write(out_img.tobytes())
+            if out_img is not img:
+                out_img.close()
+            img.close()
+            if i % (rfps * 15) == 0:
+                print(f"  {t:5.0f}s rendered ({time.time() - start:5.1f}s elapsed)", flush=True)
         proc.stdin.close()
         if proc.wait() != 0:
-            sys.exit("ffmpeg failed")
+            sys.exit("ffmpeg video encode failed")
+
+        if wav:
+            mux_cmd = [
+                ffmpeg, "-y", "-loglevel", "error",
+                "-i", str(vid_tmp), "-i", str(wav),
+                "-map", "0:v", "-map", "1:a",
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
+                "-movflags", "+faststart", "-shortest",
+                "-t", f"{args.seconds:.3f}", str(out),
+            ]
+            if subprocess.run(mux_cmd).returncode != 0:
+                sys.exit("ffmpeg audio mux failed")
 
     dur = probe_duration(out, ffmpeg)
-    log(f"Wrote {out} ({out.stat().st_size / 1e6:.1f} MB, {dur:.2f}s) in {time.time() - start:.0f}s")
+    size_mb = out.stat().st_size / (1024 * 1024)
+    fs_ok = check_faststart(out)
+    log(f"Wrote {out} ({size_mb:.2f} MiB / {out.stat().st_size / 1e6:.2f} MB, {dur:.2f}s, faststart={fs_ok}) in {time.time() - start:.0f}s")
     log(f"Streams: {probe_streams(out, ffmpeg)}")
     (build / "render_report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
     return out, dur
