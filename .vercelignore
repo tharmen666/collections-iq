@@ -1,0 +1,45 @@
+# Generated static output (rebuilt on Vercel by scripts/vercel_build.py)
+public/
+
+# Build & render scratch artefacts (keep docs/collectiq_demo_training.mp4)
+docs/build/
+docs/captures/
+captures/
+frames/
+*.wav
+frame_*.png
+slide_*.png
+capture_*.png
+*_tmp.mp4
+video_only.mp4
+render_report.txt
+visemes.json
+*.blend
+*.blend1
+
+# Local database, env & tooling
+data/
+.vercel/
+.git/
+.env
+.env.*
+
+# Tests & local-only render scripts (keep scripts/vercel_build.py)
+tests/
+scripts/blender_render_demo.py
+scripts/generate_demo_video.py
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Temporary exported packs & CSV test artefacts
+AOD_*.html
+HANDOVER_*.html
+HANDOVER_*.csv
+CollectIQ_Audit_Integrity_Certificate.html
+template.csv
+*.tmp.csv
+*.tmp.html

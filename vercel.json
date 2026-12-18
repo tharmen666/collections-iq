@@ -4,7 +4,8 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.py": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "excludeFiles": "{docs/**,public/**,data/**,tests/**,scripts/**}"
     }
   },
   "rewrites": [

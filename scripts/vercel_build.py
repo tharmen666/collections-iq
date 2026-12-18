@@ -2,7 +2,7 @@
 
 Populates ``public/`` (or ``--out-dir``) with ``web/index.html`` and
 ``docs/collectiq_demo_training.mp4`` so Vercel serves static assets and the
-26.3 MB MP4 directly from the Edge CDN with native HTTP 206 Range support.
+pre-built MP4 directly from the Edge CDN with native HTTP 206 Range support.
 """
 from __future__ import annotations
 

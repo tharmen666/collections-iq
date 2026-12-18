@@ -13,6 +13,19 @@ __pycache__/
 
 # Build & render scratch artefacts
 docs/build/
+docs/captures/
+captures/
+frames/
+*.wav
+frame_*.png
+slide_*.png
+capture_*.png
+*_tmp.mp4
+video_only.mp4
+render_report.txt
+visemes.json
+*.blend
+*.blend1
 
 # Temporary exported packs & CSV test artefacts
 AOD_*.html
